@@ -7,14 +7,16 @@
 //
 // Represents all the models that will be used throughout the app.
 
+import Foundation
+
 struct Goal: Codable, Identifiable, Hashable {
     let id: UUID
     var title: String
     var description: String
     var deadline: Date
     var status: GoalStatus
-    let created_at: Date
-    var updated_at: Date
+    let createdAt: Date
+    var updatedAt: Date
 }
 
 enum GoalStatus: String, Codable{
@@ -23,28 +25,29 @@ enum GoalStatus: String, Codable{
     case closed
 }
 
-struct Task: Codable, Hashable, Identifiable{
+/// Named TaskItem, not Task: a type called Task hides Swift's `Task { }` for async work.
+struct TaskItem: Codable, Hashable, Identifiable{
     let id: UUID
-    var gid: UUID
+    var goalId: UUID
     var title: String
     var description: String
     var status: TaskStatus
     var deadline: Date
-    var created_at: Date
-    var updated_at: Date
+    let createdAt: Date
+    var updatedAt: Date
 }
 
 enum TaskStatus: String, Codable{
     case open
-    case in_review = "in-review"
+    case inReview = "in-review"
     case closed
 }
 
 struct Monthlog: Codable, Hashable{
-    var densities= List[Dictionary<String, Int>]
+    var densities: [[String: Int]]
 }
 
 struct GoalLog: Codable, Identifiable, Hashable{
     let id: UUID
-    var densities= List[Dictionary<String, Int>]
+    var densities: [[String: Int]]
 }
