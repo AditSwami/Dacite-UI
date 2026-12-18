@@ -11,21 +11,23 @@
     ],
   },
   "files": [
+    { "path": "Secrets.xcconfig", "target-membership": [ "Dacite-UI/resources" ] },
+    { "kind": "folder", "path": "Core", "target-membership": [ "Dacite-UI" ] },
+    { "kind": "folder", "path": "App", "target-membership": [ "Dacite-UI" ] },
     {
       "kind": "group",
       "path": "Models",
       "children": [
         { "path": "Models.swift" },
       ],
-    },
-    { "kind": "folder", "path": "Dacite-UI", "target-membership": [ "Dacite-UI" ] },
-    {
+    }, {
       "kind": "group",
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/Dacite-UI.app", "id": "000000000000000000000120", "type": "wrapper.application", "index": false },
       ],
     },
+    { "kind": "folder", "path": "Features", "target-membership": [ "Dacite-UI" ] },
   ],
   "targets": [
     {

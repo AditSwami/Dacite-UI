@@ -7,13 +7,6 @@
 //
 // Represents all the models that will be used throughout the app.
 
-struct User: Codable, Identifiable, Hashable{
-    let id: UUID
-    var username: String
-    let created_at: Date
-    var updated_at: Date
-}
-
 struct Goal: Codable, Identifiable, Hashable {
     let id: UUID
     var title: String
