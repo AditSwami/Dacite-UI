@@ -1,9 +1,16 @@
+//
+//  RootView.swift
+//  Dacite-UI
+//
+//  The sign-in page when there's no user, the app's tabs when there is one.
+//  Also tells ProfileStore whose photo to show.
+//
+
 import SwiftUI
 
-/// Decides what's on screen from UserStore alone: the sign-in page when there's no user,
-/// the app's tabs when there is one.
 struct RootView: View {
     @Environment(UserStore.self) private var userStore
+    @Environment(ProfileStore.self) private var profile
 
     var body: some View {
         ZStack {
@@ -16,25 +23,9 @@ struct RootView: View {
             }
         }
         .animation(.smooth, value: userStore.user == nil)
-    }
-}
-
-struct MainTabView: View {
-    var body: some View {
-        TabView {
-            Tab("Today", systemImage: "scope") {
-                HomeView()
-            }
-            Tab("Inbox", systemImage: "arrow.triangle.merge") {
-                NavigationStack { PlaceholderScreen(title: "Inbox", systemImage: "arrow.triangle.merge") }
-            }
-            .badge(HomeSampleData.inboxCount)
-            Tab("Review", systemImage: "chart.line.uptrend.xyaxis") {
-                NavigationStack { PlaceholderScreen(title: "Weekly Review", systemImage: "chart.line.uptrend.xyaxis") }
-            }
-            Tab("Profile", systemImage: "person.crop.circle") {
-                ProfileView()
-            }
+        // The profile photo belongs to a username: load it on sign-in, carry it over on rename.
+        .onChange(of: userStore.user?.username, initial: true) { old, new in
+            profile.userChanged(from: old, to: new)
         }
     }
 }

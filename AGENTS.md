@@ -1,0 +1,83 @@
+# Agent guidelines — Dacite-UI
+
+SwiftUI app, iOS 26+, Swift Observation. Read `SPEC.md` for what the app does.
+These rules are not optional. If a change can't follow them, stop and ask.
+
+## The three layers
+
+```
+View  ──reads / calls──▶  Store (State)  ──calls──▶  Repository  ──▶  APIClient ──▶ backend
+```
+
+| Layer | Folder | Does | Never |
+|---|---|---|---|
+| **View** | `Features/<F>/Views` | Displays what a store exposes; forwards taps to store methods. | Decide, validate, sort, filter, compute, call a repository, catch errors. |
+| **Store / State** | `Features/<F>/State` | All business logic: holds data, validates, decides what happens, turns errors into messages (via `ErrorMessages`). `@Observable @MainActor final class`. | Import SwiftUI, build URLs, know about views. |
+| **Repository** | `Features/<F>/Repository` | Sends and receives: one method per endpoint, returns models, throws `APIError`. Stateless `struct`. | Hold state, make decisions, word errors. |
+
+**State is written by the owner.** Agents write only basic state (stored properties, simple
+computed values that expose them, pass-through calls to a repository). Leave anything more as a
+stub with `// TODO(Adit):` saying what it should do, and mention it when reporting back.
+See `SPEC.md` → *Who builds the state*.
+
+Allowed in a view: `@State` for UI-only state (a text field's draft, which rows are checked,
+whether a sheet is open), layout math, and formatting a value for display.
+
+## Files
+- **One view per file.** The file is named after the view.
+- **No file over 200 lines.** Views should usually be well under 100. Split by extracting a subview into its own file.
+- One primary type per file. A tiny enum that only its owner uses may share the file.
+- Every file starts with a header comment saying what it's for, in one or two lines.
+
+## Where things go
+```
+App/            entry point, composition root (MyApp), RootView, MainTabView, AppRouter
+Core/
+  Components/   reusable views used by 2+ features (SectionHeader, FilterChips, HeatCell…)
+  Design/       Theme colors and shared view modifiers (daciteListStyle, daciteRows)
+  Errors/       APIError, ErrorCode, ErrorContext, ErrorMessages
+  Formatting/   shared text formatting (DueDateText)
+  Extensions/   small extensions on Foundation types
+  Networking/   APIClient, JSON coding, error-body parsing
+  Auth/         TokenStore
+Features/<F>/
+  Models/       plain structs/enums for this feature
+  State/        stores and form state (business logic)
+  Repository/   this feature's endpoints
+  Views/        one view per file
+  SampleData/   placeholder data until the endpoint exists
+```
+- A component used by one feature lives in that feature's `Views`. When a second feature needs
+  it, move it to `Core/Components`. Don't copy it.
+- Before creating anything, search `Core/` for something that already does it.
+- Make as few components as possible, each configurable through parameters, not variants.
+
+## Adding a feature
+1. `Models/` for the data → 2. `Repository/` for the endpoints → 3. `State/<F>Store.swift`: basic state only, `TODO(Adit)` stubs for the logic
+→ 4. `Views/` → 5. create the store in `App/MyApp.swift` and `.environment(...)` it → 6. update `SPEC.md`.
+
+## Errors
+- Every failure is an `APIError` (the client guarantees it).
+- Stores catch errors and expose a **ready-to-show `String?`** from `ErrorMessages.text(for:in:)`.
+- Words for errors live **only** in `Core/Errors/ErrorMessages.swift`. New backend code →
+  add it to `ErrorCode`, then a case in `ErrorMessages`. Backend source of truth:
+  `../Dacite/Core/Service/Exceptions/Exceptions.py` and the `code=` values raised in each `Service.py`.
+- A 401 outside sign-in means the session expired: call `UserStore.signOut(reason:)`.
+
+## UI
+- Native first: `List`/`Form`, `Picker(.segmented)`, `.glass` buttons, `ContentUnavailableView`,
+  `ToolbarItem`, system edit-mode selection. Build a custom control only when no native one fits.
+- Colors only from `Theme`. Text only in built-in text styles (`.largeTitle` … `.caption2`):
+  no fixed font sizes, nothing below 11 pt, no manual tracking.
+- Lists use `.daciteListStyle()` on the list and `.daciteRows()` on each section.
+- Numbers that change use `.monospacedDigit()`. Every icon-only button has an `accessibilityLabel`.
+
+## Configuration
+Limits and tunable numbers are `static let` constants on the store that owns them
+(`InboxStore.capacity`, `ContributionStore.weeksShown`…). Never hard-code them in a view.
+List new ones in `SPEC.md` → Rules.
+
+## Running
+Build for the simulator the user already has open (`xcrun simctl list devices booted`), install with
+`xcrun simctl install`, launch with `xcrun simctl launch`. Don't boot a separate simulator.
+The backend runs at `http://127.0.0.1:8000`. Don't edit `../Dacite` without asking.

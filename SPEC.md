@@ -1,0 +1,125 @@
+# Dacite — App Spec
+
+Dacite turns long-term goals into today's tasks. The iOS app (this repo) talks to the FastAPI
+backend in `../Dacite` (Postgres). This file says **what the app does**; `AGENTS.md` says **how the
+code is written**.
+
+Status legend: ✅ live against the backend · 🧪 built on sample data · ⏳ not built yet
+
+## Who builds the state
+The owner (Adit) implements the state layer (`Features/<F>/State`). Agents may write **basic
+state only**: stored properties, simple computed values that expose them, and methods that pass
+straight through to a repository. Anything beyond that (validation, ranking, filtering, rules,
+error handling, optimistic updates) is left for the owner: add a stub with a `// TODO(Adit):`
+comment saying what it should do, and mention it when reporting back.
+
+---
+
+## Screens
+
+### Sign in / Create account ✅
+- Shown whenever there is no signed-in user. Every launch starts signed out (nothing is stored on disk).
+- Native segmented picker switches Sign In ⇄ Create Account. One form card, one primary button.
+- Create Account checks before sending: username 3–50 characters, password ≥ 8, passwords match.
+- Server errors appear under the fields in plain words (see *Errors*).
+
+### Today 🧪
+Top to bottom:
+1. **Header** — native navigation bar: large "Today" title with the date (e.g. Friday, December 18) as its subtitle; collapses to an inline title on scroll. Archive button in the toolbar → Queue ⏳.
+2. **Contributions** — heat map of tasks completed, last 20 weeks, one column per week (Sun–Sat, no row labels).
+   Native glass chips above it: **All** plus each goal's short name. Picking a chip shows only that goal's activity.
+   Today's square is outlined; future days are faded. Legend ("Less … More") under the card.
+3. **Inbox is full** — shown **only when the inbox holds 10 suggestions**. Says how many wait in the
+   queue. Tapping it switches to the Inbox tab.
+4. **Goals** — ordered **least worked first**: fewest tasks completed in the last 7 days, ties broken
+   by longest time since last worked on. Each row: title, done/total, progress bar, due date, on/behind
+   pace. A goal that is behind pace and has had no task done for 5+ days shows a small red
+   "Untouched for N days" warning. On-pace goals never show it.
+5. **Focus** — today's tasks. Checkbox completes a task (haptic); overdue tasks are red.
+
+### Inbox 🧪
+- Suggested tasks waiting for review. **At most 10 are shown.** Extra suggestions wait in a queue
+  (oldest first, never deleted) and move up as items are accepted or dismissed.
+- Each message: title, one-line description (ends in "…"), due date, and a red
+  "Clashes with N tasks" warning when other tasks are due the same day.
+- **Select** (top right) turns on native checkboxes; **Select All / Deselect All** (top left).
+  While selecting, the tab bar is replaced by **Dismiss · N Selected · Accept**.
+- The tab badge shows how many suggestions are visible.
+
+### Review ⏳
+Weekly review. Placeholder screen.
+
+### Profile ✅ (stats 🧪)
+Top to bottom:
+1. **Photo** — a circle; with no photo it shows a person placeholder and a **+** badge. Tapping opens the
+   system photo picker; long-press → Remove Photo. Stored on this device only (resized to 600 px), one per
+   username, carried over on rename. The backend has no photo field yet.
+2. **Username** and member-since date, centered under the photo.
+3. **Stats** — two tiles: Goals completed (all tasks done) and Tasks completed (sum of daily activity). 🧪 sample data.
+4. **Account** — Username → edit screen (optimistic rename, rolled back on failure). Password → new + confirm
+   (≥ 8, must match), sent with `PUT /users/update`. Both close once the server accepts.
+5. **Settings** — Notifications switch (asks iOS for permission; stays off if refused; saved on device).
+   MCP Connections ⏳ placeholder.
+6. **Sign Out** (confirmed).
+
+---
+
+## Rules (configurable, each lives in one place)
+
+| Rule | Value | Where |
+|---|---|---|
+| Inbox capacity | 10 | `InboxStore.capacity` |
+| Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
+| "This week" for goal ranking | 7 days | `TodayStore.attentionWindowDays` |
+| Untouched-goal warning | behind pace and 5+ days idle | `TodayStore.staleAfterDays` |
+| Heat map shades | 0, 1, 2, 3–4, 5+ tasks | `ContributionStore.level(for:)` |
+| Username / password | 3–50 / ≥ 8 | `UserRules` (mirrors `Dacite/Users/Models.py`) |
+| Profile photo size | longest side 600 px, JPEG | `ProfileStore.photoMaxPixels` |
+| Due-date wording | "Due today", "2 days overdue"… | `DueDateText` |
+| Colors | v4 palette, accent #5E6AD2 | `Theme` |
+
+---
+
+## Backend contract
+
+Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
+
+| Endpoint | Method | Body → Response | Used by |
+|---|---|---|---|
+| `/users/create` | POST | `{username, password}` → `UserAuth` | Sign up |
+| `/users/get/{username}/{password}` | GET | (path) → `UserAuth` | Sign in |
+| `/users/update` | PUT (Bearer) | `{username}` or `{password}` → `UserPublic` | Rename, change password |
+| `/goals`, `/tasks`, `/logs` | — | — | ⏳ not wired yet |
+
+`UserAuth` = `{username, created_at, updated_at, access_token, token_type}`. Tokens last 1 hour.
+There is no "current user" endpoint, so sessions don't survive a relaunch.
+
+## Errors
+
+The backend sends `{"error": {"code", "message", "details"}}`; FastAPI's own errors send
+`{"detail": …}`. Both become `APIError`, and **`ErrorMessages` is the only place that words them**.
+
+| Code (status) | Context | What the user sees |
+|---|---|---|
+| `user_not_found` (404) | sign in | No account with that username… |
+| `unauthorized` (401) | sign in | That password isn't right… |
+| `unauthorized` (401) | anywhere else | Your session expired. Sign in again. (signs out) |
+| `username_taken`, `unique_violation` (409) | sign up / rename | That username is taken… |
+| `value_missing` (400) | any | Something required is missing… |
+| FastAPI 422 `detail[]` | any | "Field: reason." from the first bad field |
+| `*_create_failed`, `*_delete_failed` (500) | any | Couldn't be saved/deleted. Try again… |
+| `database_unavailable` (503) | any | Dacite can't reach its database… |
+| 404/405 without a code | any | Feature isn't on the server yet… |
+| No connection / timeout | any | You're offline / Can't reach the server… |
+
+New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages`.
+
+---
+
+## Not done yet
+- Goals, tasks, logs and inbox endpoints (Today and Inbox run on `SampleData`).
+- Accept/Dismiss only update local state.
+- Queue screen, goal and task detail screens, Review tab.
+- Staying signed in across launches (needs `GET /users/me`).
+- Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
+- MCP Connections screen; notifications are allowed but nothing is scheduled yet.
