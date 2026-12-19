@@ -2,7 +2,8 @@
 //  InfoTile.swift
 //  Dacite-UI
 //
-//  A small rounded tile with an icon and one short fact (a due date, a goal) shown inside a row.
+//  A small capsule with an icon and one short fact (a due date, a goal, a clash), styled like
+//  Mail's category tabs: tinted label on a soft fill of the same color.
 //
 
 import SwiftUI
@@ -13,16 +14,17 @@ struct InfoTile: View {
     var tint: Color = Theme.textSecondary
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 5) {
             Image(systemName: systemImage)
+                .symbolVariant(.fill)
             Text(text)
                 .lineLimit(1)
         }
-        .font(.footnote)
+        .font(.footnote.weight(.semibold))
         .foregroundStyle(tint)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(Theme.raised, in: .rect(cornerRadius: 8))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(tint.opacity(0.16), in: .capsule)
         .fixedSize()
     }
 }

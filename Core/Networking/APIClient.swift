@@ -13,9 +13,12 @@ struct APIClient {
     /// Asked on every request, so a token saved after sign-in is picked up automatically.
     var tokenProvider: () -> String? = { nil }
 
-    /// `path` is a plain route like "users/update".
-    func send<T: Decodable>(_ path: String, method: HTTPMethod = .get, body: (any Encodable)? = nil) async throws -> T {
-        try await send(url: baseURL.appending(path: path), method: method, body: body)
+    /// `path` is a plain route like "users/update". `query` becomes `?name=value&…`, each value encoded.
+    func send<T: Decodable>(_ path: String, method: HTTPMethod = .get, query: [URLQueryItem] = [],
+                            body: (any Encodable)? = nil) async throws -> T {
+        var url = baseURL.appending(path: path)
+        if !query.isEmpty { url.append(queryItems: query) }
+        return try await send(url: url, method: method, body: body)
     }
 
     /// For routes with values in the path, like users/get/{username}/{password}.

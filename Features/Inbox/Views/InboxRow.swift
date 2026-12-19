@@ -22,7 +22,7 @@ struct InboxRow: View {
                 .lineLimit(1)
             // Side by side when they fit; the warning drops to its own line when they don't.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { tiles; clash }
+                HStack(spacing: 6) { tiles; clash }
                 VStack(alignment: .leading, spacing: 6) { tiles; clash }
             }
             .padding(.top, 4)
@@ -34,19 +34,15 @@ struct InboxRow: View {
     private var tiles: some View {
         HStack(spacing: 6) {
             InfoTile(systemImage: "calendar", text: DueDateText.string(for: item.due))
-            InfoTile(systemImage: "target", text: item.goalName)
+            InfoTile(systemImage: "target", text: item.goalName, tint: Theme.accentText)
         }
     }
 
     @ViewBuilder private var clash: some View {
         if clashes > 0 {
-            HStack(spacing: 4) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                Text("Clashes with \(clashes) \(clashes == 1 ? "task" : "tasks")")
-            }
-            .font(.footnote)
-            .foregroundStyle(Theme.bad)
-            .fixedSize()
+            InfoTile(systemImage: "exclamationmark.triangle",
+                     text: "Clashes with \(clashes) \(clashes == 1 ? "task" : "tasks")",
+                     tint: Theme.bad)
         }
     }
 }

@@ -2,7 +2,7 @@
 //  Data+Thumbnail.swift
 //  Dacite-UI
 //
-//  Shrinks image data to a small JPEG, so a 12 MP photo doesn't sit on disk as a profile picture.
+//  Shrinks image data to a small JPEG, so a 12 MP photo isn't kept whole as a profile picture.
 //
 
 import Foundation

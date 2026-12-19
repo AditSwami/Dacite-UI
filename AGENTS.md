@@ -31,7 +31,8 @@ whether a sheet is open), layout math, and formatting a value for display.
 
 ## Where things go
 ```
-App/            entry point, composition root (MyApp), RootView, MainTabView, AppRouter
+App/            entry point, composition root (MyApp), RootView, MainTabView, AppRouter, and
+                screens that combine several features (TodayView). A screen is not a feature.
 Core/
   Components/   reusable views used by 2+ features (SectionHeader, FilterChips, HeatCell…)
   Design/       Theme colors and shared view modifiers (daciteListStyle, daciteRows)
@@ -45,7 +46,6 @@ Features/<F>/
   State/        stores and form state (business logic)
   Repository/   this feature's endpoints
   Views/        one view per file
-  SampleData/   placeholder data until the endpoint exists
 ```
 - A component used by one feature lives in that feature's `Views`. When a second feature needs
   it, move it to `Core/Components`. Don't copy it.

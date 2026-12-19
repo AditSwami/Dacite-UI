@@ -4,7 +4,7 @@ Dacite turns long-term goals into today's tasks. The iOS app (this repo) talks t
 backend in `../Dacite` (Postgres). This file says **what the app does**; `AGENTS.md` says **how the
 code is written**.
 
-Status legend: ✅ live against the backend · 🧪 built on sample data · ⏳ not built yet
+Status legend: ✅ live against the backend · 🧪 built, but empty until its endpoint is wired · ⏳ not built yet
 
 ## Who builds the state
 The owner (Adit) implements the state layer (`Features/<F>/State`). Agents may write **basic
@@ -12,6 +12,12 @@ state only**: stored properties, simple computed values that expose them, and me
 straight through to a repository. Anything beyond that (validation, ranking, filtering, rules,
 error handling, optimistic updates) is left for the owner: add a stub with a `// TODO(Adit):`
 comment saying what it should do, and mention it when reporting back.
+
+## Keep changes small
+The owner reviews every change, so agents work in **small, reviewable steps**: one concern per
+change, touching as few files as possible. When a request is big (several fixes, a refactor, a
+new screen), split it up: do the first piece, report it, and wait for the go-ahead before the
+next. Don't bundle unrequested cleanups or renames into a change; mention them as suggestions instead.
 
 ---
 
@@ -24,10 +30,13 @@ comment saying what it should do, and mention it when reporting back.
 - Server errors appear under the fields in plain words (see *Errors*).
 
 ### Today 🧪
-Top to bottom:
+Not a feature: a screen (`App/TodayView.swift`) built from the Contributions, Inbox, Goals and
+Tasks features. Top to bottom:
 1. **Header** — native navigation bar: large "Today" title with the date (e.g. Friday, December 18) as its subtitle; collapses to an inline title on scroll. Archive button in the toolbar → Queue ⏳.
 2. **Contributions** — heat map of tasks completed, last 20 weeks, one column per week (Sun–Sat, no row labels).
    Native glass chips above it: **All** plus each goal's short name. Picking a chip shows only that goal's activity.
+   A day is only what the server sends, `{date, count}`; its shade, "today" and "future" are worked out by
+   `ContributionStore`. ⏳ Fetching (`ContributionStore.load()`) is still a stub, so the map is empty.
    Today's square is outlined; future days are faded. Legend ("Less … More") under the card.
 3. **Inbox is full** — shown **only when the inbox holds 10 suggestions**. Says how many wait in the
    queue. Tapping it switches to the Inbox tab.
@@ -40,8 +49,10 @@ Top to bottom:
 ### Inbox 🧪
 - Suggested tasks waiting for review. **At most 10 are shown.** Extra suggestions wait in a queue
   (oldest first, never deleted) and move up as items are accepted or dismissed.
-- Each message: title, one-line description (ends in "…"), due date, and a red
-  "Clashes with N tasks" warning when other tasks are due the same day.
+- A search bar (always shown) and goal tabs (**All** plus each goal's short name) narrow the list.
+  ⏳ The matching itself (`InboxStore.shown`) is still a stub, so both are visual only for now.
+- Each message: title, one-line description (ends in "…"), then small capsule tiles: due date,
+  the goal it belongs to, and a red "Clashes with N tasks" tile when other tasks are due the same day.
 - **Select** (top right) turns on native checkboxes; **Select All / Deselect All** (top left).
   While selecting, the tab bar is replaced by **Dismiss · N Selected · Accept**.
 - The tab badge shows how many suggestions are visible.
@@ -50,15 +61,18 @@ Top to bottom:
 Weekly review. Placeholder screen.
 
 ### Profile ✅ (stats 🧪)
+A tab, not a feature: its screen and account/settings code live in `Features/User`
+(`UserStore` for the account and stats, `UserPreferencesStore` for the photo and settings).
+
 Top to bottom:
 1. **Photo** — a circle; with no photo it shows a person placeholder and a **+** badge. Tapping opens the
-   system photo picker; long-press → Remove Photo. Stored on this device only (resized to 600 px), one per
-   username, carried over on rename. The backend has no photo field yet.
+   system photo picker; long-press → Remove Photo. Kept in memory only (resized to 600 px): it lasts
+   until sign-out or relaunch. Nothing is saved on the device, and the backend has no photo field yet.
 2. **Username** and member-since date, centered under the photo.
-3. **Stats** — two tiles: Goals completed (all tasks done) and Tasks completed (sum of daily activity). 🧪 sample data.
+3. **Stats** — two tiles: Goals completed (all tasks done) and Tasks completed (sum of daily activity). 🧪 zero until goals are wired.
 4. **Account** — Username → edit screen (optimistic rename, rolled back on failure). Password → new + confirm
    (≥ 8, must match), sent with `PUT /users/update`. Both close once the server accepts.
-5. **Settings** — Notifications switch (asks iOS for permission; stays off if refused; saved on device).
+5. **Settings** — Notifications switch (asks iOS for permission; stays off if refused; starts off each launch, nothing is saved on the device).
    MCP Connections ⏳ placeholder.
 6. **Sign Out** (confirmed).
 
@@ -70,11 +84,11 @@ Top to bottom:
 |---|---|---|
 | Inbox capacity | 10 | `InboxStore.capacity` |
 | Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
-| "This week" for goal ranking | 7 days | `TodayStore.attentionWindowDays` |
-| Untouched-goal warning | behind pace and 5+ days idle | `TodayStore.staleAfterDays` |
+| "This week" for goal ranking | 7 days | ⏳ not in code yet (belongs on `GoalStore`) |
+| Untouched-goal warning | behind pace and 5+ days idle | ⏳ not in code yet (belongs on `GoalStore`) |
 | Heat map shades | 0, 1, 2, 3–4, 5+ tasks | `ContributionStore.level(for:)` |
 | Username / password | 3–50 / ≥ 8 | `UserRules` (mirrors `Dacite/Users/Models.py`) |
-| Profile photo size | longest side 600 px, JPEG | `ProfileStore.photoMaxPixels` |
+| Profile photo size | longest side 600 px, JPEG | `UserPreferencesStore.photoMaxPixels` |
 | Due-date wording | "Due today", "2 days overdue"… | `DueDateText` |
 | Colors | v4 palette, accent #5E6AD2 | `Theme` |
 
@@ -89,7 +103,9 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/users/create` | POST | `{username, password}` → `UserAuth` | Sign up |
 | `/users/get/{username}/{password}` | GET | (path) → `UserAuth` | Sign in |
 | `/users/update` | PUT (Bearer) | `{username}` or `{password}` → `UserPublic` | Rename, change password |
-| `/goals`, `/tasks`, `/logs` | — | — | ⏳ not wired yet |
+| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date` → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions (repo only) |
+| `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Contributions, one goal (repo only) |
+| `/goals`, `/tasks` | — | — | ⏳ not wired yet |
 
 `UserAuth` = `{username, created_at, updated_at, access_token, token_type}`. Tokens last 1 hour.
 There is no "current user" endpoint, so sessions don't survive a relaunch.
@@ -117,7 +133,9 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 ---
 
 ## Not done yet
-- Goals, tasks, logs and inbox endpoints (Today and Inbox run on `SampleData`).
+- Goals, tasks and inbox endpoints (Today and Inbox start empty; there is no sample data).
+- Contributions: `ContributionRepository` exists, but `ContributionStore.load()` doesn't call it yet; the
+  goal chips need goals with their backend id (an Int) to call `/logs/goalmap`.
 - Accept/Dismiss only update local state.
 - Queue screen, goal and task detail screens, Review tab.
 - Staying signed in across launches (needs `GET /users/me`).

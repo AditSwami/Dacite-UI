@@ -20,15 +20,32 @@ final class InboxStore {
     private let plannedDueDates: [Date]
     private let calendar = Calendar.current
 
-    init(items: [InboxItem], plannedDueDates: [Date]) {
+    /// Goal short names offered as filter tabs, in the order given.
+    let goalNames: [String]
+
+    init(items: [InboxItem], plannedDueDates: [Date], goalNames: [String]) {
         self.pending = items
         self.plannedDueDates = plannedDueDates
+        self.goalNames = goalNames
+    }
+
+    // MARK: - Search and filter
+
+    /// What the user typed in the search bar.
+    var searchText = ""
+    /// The goal tab picked; nil means All.
+    var goalFilter: String?
+
+    /// The visible suggestions after search and goal filter.
+    var shown: [InboxItem] {
+        // TODO(Adit): keep items whose goalName matches `goalFilter` (nil = all) and whose title or
+        // detail contains `searchText` (ignore case; empty = all). Returns everything until then.
+        visible
     }
 
     // MARK: - What's shown
 
     var visible: [InboxItem] { Array(pending.prefix(Self.capacity)) }
-    var queuedCount: Int { max(0, pending.count - Self.capacity) }
     var isFull: Bool { pending.count >= Self.capacity }
     var isEmpty: Bool { pending.isEmpty }
 
@@ -46,7 +63,7 @@ final class InboxStore {
         pending.append(contentsOf: items)
     }
 
-    /// Sample only: once a TaskStore exists, accepting creates tasks on the server.
+    /// Local only: once a TaskStore exists, accepting creates tasks on the server.
     func accept(_ ids: Set<InboxItem.ID>) {
         pending.removeAll { ids.contains($0.id) }
     }

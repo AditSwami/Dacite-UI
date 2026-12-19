@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dacite-UI system map</title>
+<meta name="claude:search" content="An interactive map of a SwiftUI iOS app's code: every file placed in its layer (app, views, stores, data, core) with lines showing who calls whom. Click a file to see what it does and its connections, or play a walkthrough of what happens when you sign in, rename, check off a task or accept a suggestion. Dark, architecture diagram, codebase explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--sf:#161616;--rs:#262626;--ln:#2a2a2a;--ink:#f0f0f0;--mut:#a1a1a1;--dim:#5d5d5d;--ac:#5e6ad2;--act:#8d96e3;--good:#5fb98a;--bad:#f0707a;
+--app:#f0f0f0;--view:#8d96e3;--state:#6fd3c7;--data:#f2c6a0;--core:#b9b9b9}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,"SF Pro Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.in{max-width:1400px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 12px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 8px;font-weight:700}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch}
+.lede{color:var(--mut);font-size:17px}
+.lede b{color:var(--ink);font-weight:600}
+code{font:500 .9em ui-monospace,"SF Mono",Menlo,monospace;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+
+/* layer strip */
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;margin:18px 0 6px;font-weight:600;font-size:15px}
+.strip span{padding:6px 12px;border-radius:999px;background:var(--sf)}
+.strip i{font-style:normal;color:var(--dim)}
+.k-app{color:var(--app)}.k-view{color:var(--view)}.k-state{color:var(--state)}.k-data{color:var(--data)}.k-core{color:var(--core)}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 14px}
+.chip{border:0;background:var(--sf);padding:10px 16px;min-height:44px;border-radius:999px;font-weight:600;font-size:15px;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ac);color:#fff}
+
+/* map */
+.mapwrap{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){.mapwrap{grid-template-columns:minmax(0,1fr) 360px}}
+.mapscroll{overflow-x:auto;background:var(--sf);border-radius:22px}
+.map{position:relative;display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:18px;padding:18px;min-width:880px}
+.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.col{display:flex;flex-direction:column;gap:6px;position:relative;z-index:1}
+.colh{font-weight:700;font-size:15px;margin-bottom:2px}
+.colh small{display:block;color:var(--mut);font-weight:400;font-size:13px;line-height:1.3}
+.grp{color:var(--dim);font-size:13px;font-weight:600;margin:10px 0 0}
+.node{display:flex;align-items:center;gap:7px;text-align:left;border:1px solid var(--ln);background:#0c0c0c;border-radius:10px;padding:7px 9px;font-size:13px;font-weight:600;line-height:1.2;overflow-wrap:anywhere;transition:opacity .15s,border-color .15s,background .15s}
+.node::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.node.ext{border-style:dashed}
+.node.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,#0c0c0c)}
+.node.rel{border-color:color-mix(in srgb,var(--c) 60%,transparent)}
+.map.focus .node:not(.sel):not(.rel){opacity:.28}
+.node.off{opacity:.18}
+@media(prefers-reduced-motion:reduce){.node{transition:none}}
+
+/* panel */
+.panel{background:var(--sf);border-radius:22px;padding:20px;align-self:start}
+@media(min-width:1100px){.panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+.panel .meta{color:var(--mut);font-size:13px;margin-bottom:10px}
+.panel h3{font-size:22px;margin-bottom:2px}
+.panel h4{font-size:13px;color:var(--mut);margin:16px 0 6px;font-weight:600}
+.panel ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.panel li{font-size:14px;line-height:1.35;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.link{border:0;background:var(--rs);border-radius:8px;padding:3px 8px;font-size:13px;font-weight:600;color:var(--c,var(--ink))}
+.panel li span{color:var(--mut)}
+.panel ol{margin:8px 0 0;padding-left:20px;display:grid;gap:8px;font-size:14px}
+.hint{color:var(--mut);font-size:13px;margin-top:10px}
+
+/* traces */
+.tr-wrap{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.tr-wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding-bottom:14px;position:relative}
+.steps li::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--rs);color:var(--c)}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:14px;top:32px;bottom:2px;width:2px;background:var(--rs)}
+.steps .link{margin-right:6px}
+.steps p{display:inline;margin:0;color:var(--mut);font-size:15px}
+.trnote{background:var(--sf);border-radius:16px;padding:16px;color:var(--mut);font-size:15px}
+.trnote b{color:var(--ink)}
+.go{border:0;background:var(--ac);color:#fff;font-weight:600;border-radius:10px;min-height:44px;padding:10px 16px;margin-top:12px}
+
+/* concepts */
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.card{background:var(--sf);border-radius:18px;padding:18px}
+.card h3 code{color:var(--state);font-size:16px}
+.card p{color:var(--mut);font-size:15px;margin:6px 0 0}
+.card p code{color:var(--ink)}
+
+/* status */
+.stat{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--sf);border-radius:14px;padding:12px 16px}
+.row span:first-child{font-weight:600}
+.pill{font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.p-live{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.p-dev{background:color-mix(in srgb,var(--data) 18%,transparent);color:var(--data)}
+.p-sample{background:color-mix(in srgb,var(--view) 18%,transparent);color:var(--view)}
+.p-none{background:var(--rs);color:var(--mut)}
+.row small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+
+/* gaps */
+.gaps{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.gap{background:var(--sf);border-radius:18px;padding:18px;border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)}
+.gap h3{color:var(--ink)}
+.gap p{color:var(--mut);font-size:15px;margin:6px 0 0}
+.two{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+footer{color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+
+<section class="band">
+<div class="in">
+<h1>How Dacite-UI fits together</h1>
+<p class="lede"><b>65 Swift files, about 2,600 lines.</b> Every tap goes left to right: a view calls a store, the store decides, a repository sends it, the API client talks to the backend. Results flow back the same way and SwiftUI redraws whatever read the changed value. Click any file to see what it does and who it talks to.</p>
+<div class="strip" aria-label="Layers">
+<span class="k-app">App: wiring</span><i>→</i>
+<span class="k-view">Views: show</span><i>→</i>
+<span class="k-state">Stores: decide</span><i>→</i>
+<span class="k-data">Data: fetch &amp; hold</span><i>→</i>
+<span class="k-core">Core: HTTP, errors, look</span>
+</div>
+
+<div class="chips" id="feat" role="group" aria-label="Filter by feature"></div>
+
+<div class="mapwrap">
+<div class="mapscroll"><div class="map" id="map"><svg id="wires" aria-hidden="true"><defs>
+<marker id="aOut" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8d96e3"/></marker>
+<marker id="aIn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7a7a7a"/></marker>
+<marker id="aTr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6fd3c7"/></marker>
+</defs><g id="paths"></g></svg></div></div>
+<aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+<p class="hint">Solid lines: what the selected file uses. Dashed grey: what uses it. <code>Theme</code> and <code>View+Dacite</code> are used by nearly every view, so their lines are left off.</p>
+</div>
+</section>
+
+<section class="band" id="traces">
+<div class="in">
+<h2>Follow one tap through the code</h2>
+<p class="lede">Pick what happens, then tap any file name to jump to it on the map, or draw the whole path.</p>
+<div class="chips" id="trchips" role="group" aria-label="Walkthroughs"></div>
+<div class="tr-wrap">
+<ol class="steps" id="steps"></ol>
+<div><div class="trnote" id="trnote"></div><button class="go" id="drawtr">Draw this path on the map</button></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="in">
+<h2>The Swift pieces doing the wiring</h2>
+<p class="lede">Seven language features carry the whole design. If one line of a file confuses you, it's probably one of these.</p>
+<div class="cards" id="cards"></div>
+</div>
+</section>
+
+<section class="band">
+<div class="in two">
+<div>
+<h2>What's real and what's sample</h2>
+<p class="lede">Only the account talks to the server. Everything on Today and Inbox comes from <code>SampleData</code> files that <code>MyApp</code> hands to the stores at launch.</p>
+<div class="stat" id="stat"></div>
+</div>
+<div>
+<h2>Where the code and the spec disagree</h2>
+<p class="lede">Found while tracing. Two come from edits you haven't committed yet.</p>
+<div class="gaps" id="gaps"></div>
+</div>
+</div>
+</section>
+
+<footer class="band"><div class="in">Read from the working tree on Dec 19, 2026, including uncommitted changes. File sizes are line counts.</div></footer>
+
+<script>
+{
+const L={app:{n:'App',c:'var(--app)',d:'Starts the app, builds the stores'},view:{n:'Views',c:'var(--view)',d:'Show things, forward taps'},state:{n:'Stores',c:'var(--state)',d:'Hold data, decide'},data:{n:'Data',c:'var(--data)',d:'Repositories, sample data, models'},core:{n:'Core',c:'var(--core)',d:'Shared by every feature'}};
+const F={all:'Everything',user:'Sign in',today:'Today',inbox:'Inbox',profile:'Profile',core:'Core'};
+
+// id, name, layer, feature, group, file, lines, what it does
+const N=[
+['MyApp','MyApp','app','app','','App/MyApp.swift',41,'The composition root and the @main entry point. Builds every store exactly once (held in @State so they live as long as the app), wires TokenStore → APIClient → UserRepository → UserStore, seeds Today, Inbox and Profile with sample data, and injects all six stores into the environment so any view can pull one out by type.'],
+['RootView','RootView','app','app','','App/RootView.swift',31,'The first screen. If UserStore.user is nil it shows AuthView, otherwise MainTabView, with a fade between them. It also watches the username and calls ProfileStore.userChanged so the right photo loads on sign-in and follows a rename.'],
+['MainTabView','MainTabView','app','app','','App/MainTabView.swift',32,'The four tabs: Today, Inbox, Review, Profile. The selected tab is bound to AppRouter.tab, so other screens can switch it. The Inbox tab badge is InboxStore.visible.count. Review is a placeholder.'],
+['AppRouter','AppRouter','app','app','','App/AppRouter.swift',17,'One observable property: which tab is showing. It exists so a view deep inside Today (InboxFullRow) can jump to the Inbox tab without knowing about TabView.'],
+
+['AuthView','AuthView','view','user','Sign in','Features/User/Views/AuthView.swift',116,'The sign-in / create-account page. Owns an AuthForm in @State and binds its text fields straight into it. The button calls UserStore.submit(form) inside a Task. Shows UserStore.authError in red, or the form\'s validation hint in grey.'],
+['TodayView','TodayView','view','today','Today','Features/Today/Views/TodayView.swift',74,'The Today tab: a large-title List with four sections: Contributions (heat map), an "Inbox is full" shortcut that appears only when InboxStore.isFull, Goals in TodayStore\'s order, and Focus tasks. Plays a success haptic when focusRemaining drops. Goal, task and Queue taps open placeholders.'],
+['ContributionCard','ContributionCard','view','today','Today','Features/Today/Views/ContributionCard.swift',23,'Goal chips above the heat map. Uses @Bindable to turn ContributionStore.filter into a binding for FilterChips, then hands store.weeks to ContributionGrid.'],
+['ContributionGrid','ContributionGrid','view','today','Today','Features/Today/Views/ContributionGrid.swift',40,'Draws the heat map: one column per week, seven HeatCells per column. Measures its own width and sizes cells to fill it exactly. Outlines today, fades future days.'],
+['ContributionLegend','ContributionLegend','view','today','Today','Features/Today/Views/ContributionLegend.swift',22,'The "Less ▢▢▢▢▢ More" key under the heat map: five HeatCells at levels 0–4.'],
+['GoalRow','GoalRow','view','today','Today','Features/Today/Views/GoalRow.swift',41,'One goal: title, done/total, a white progress bar, due date and on/behind pace. It still reads TodayStore from the environment, but since your uncommitted edit it no longer uses it (the "Untouched for N days" warning was removed).'],
+['FocusRow','FocusRow','view','today','Today','Features/Today/Views/FocusRow.swift',44,'One focus task: a checkbox that calls TodayStore.toggle(task), and a link with the title and "goal · due date". Asks the store isDone / isOverdue to pick colours; DueDateText words the date.'],
+['InboxFullRow','InboxFullRow','view','today','Today','Features/Today/Views/InboxFullRow.swift',42,'The "Inbox is full" shortcut on Today. Tapping it sets AppRouter.tab = .inbox. Subtitle reads InboxStore.visible.count.'],
+['InboxView','InboxView','view','inbox','Inbox','Features/Inbox/Views/InboxView.swift',101,'The Inbox tab. A List with native selection: Select turns on edit mode, checked rows live in @State selection, and the bottom bar\'s Dismiss / Accept pass that set to InboxStore. Search text and goal tab are bound into InboxStore with @Bindable. Hides the tab bar while selecting.'],
+['GoalTabs','GoalTabs','view','inbox','Inbox','Features/Inbox/Views/GoalTabs.swift',24,'"All" plus one chip per goal above the inbox list. A thin wrapper that builds FilterChips options with nil meaning All.'],
+['InboxRow','InboxRow','view','inbox','Inbox','Features/Inbox/Views/InboxRow.swift',48,'One suggestion: title, a one-line description, then InfoTiles for due date and goal, plus a red "Clashes with N tasks" tile when the clash count it was given is above 0.'],
+['InfoTile','InfoTile','view','inbox','Inbox','Features/Inbox/Views/InfoTile.swift',30,'A small tinted capsule: icon plus one short fact. Only Inbox uses it, so it lives in the feature\'s Views folder.'],
+['ProfileView','ProfileView','view','profile','Profile','Features/Profile/Views/ProfileView.swift',58,'The Profile tab: header, two stat tiles, Account links (username, password), the Settings section, and a confirmed Sign Out that calls UserStore.signOut().'],
+['ProfileHeader','ProfileHeader','view','profile','Profile','Features/Profile/Views/ProfileHeader.swift',34,'Photo, username and member-since date. Passes ProfileStore.setPhoto and removePhoto into ProfileAvatar as closures.'],
+['ProfileAvatar','ProfileAvatar','view','profile','Profile','Features/Profile/Views/ProfileAvatar.swift',66,'The round photo wrapped in a PhotosPicker. When you pick, it loads the image data and calls onPick; long-press offers Remove Photo. Knows nothing about stores: it only gets data and closures.'],
+['StatTile','StatTile','view','profile','Profile','Features/Profile/Views/StatTile.swift',30,'One big number with a label, on a card. Used twice on Profile.'],
+['ProfileSettingsSection','ProfileSettingsSection','view','profile','Profile','Features/Profile/Views/ProfileSettingsSection.swift',36,'Notifications switch and the MCP Connections placeholder. The switch uses a custom Binding: it reads ProfileStore.notificationsEnabled, and flipping it asks the store, which may refuse if iOS says no.'],
+['ChangeUsernameView','ChangeUsernameView','view','profile','Profile','Features/Profile/Views/ChangeUsernameView.swift',55,'Edit the username. The draft is UI-only @State; Save is enabled by UserStore.canRename(to:) and calls rename(to:). Closes itself when that returns true.'],
+['ChangePasswordView','ChangePasswordView','view','profile','Profile','Features/Profile/Views/ChangePasswordView.swift',51,'New + confirm password. Owns a PasswordForm in @State for the rules, calls UserStore.changePassword(form), closes on success.'],
+
+['UserStore','UserStore','state','user','Account','Features/User/State/UserStore.swift',118,'The single source of truth for who is signed in. Holds user, isAuthenticating, isSaving, authError and saveError, all private(set) so only it can change them. submit() signs in or up; rename() is optimistic and rolls back on failure; any 401 calls signOut(reason:). Turns every error into words through ErrorMessages.'],
+['AuthForm','AuthForm','state','user','Account','Features/User/State/AuthForm.swift',57,'What\'s typed on the sign-in page and its rules: mode (sign in / create account), username, password, confirm. canSubmit enables the button; validationHint is the grey message. Clears confirm when the mode flips.'],
+['PasswordForm','PasswordForm','state','user','Account','Features/User/State/PasswordForm.swift',28,'New and confirm password plus the rules (≥ 8 characters, must match).'],
+['TodayStore','TodayStore','state','today','Today','Features/Today/State/TodayStore.swift',70,'Goals and focus tasks for Today. goals is sorted least-worked first (fewest tasks in the last 7 days, then longest idle). Tracks which focus tasks are completed in a Set and exposes isDone, isOverdue, toggle. Also has staleDays(), which nothing calls right now.'],
+['ContributionStore','ContributionStore','state','today','Today','Features/Today/State/ContributionStore.swift',80,'Builds the heat map. filter is All or one goal; weeks recomputes 20 columns × 7 ContributionDays by merging every goal\'s activity (or just one). level(for:) maps a count to the 5 shades.'],
+['InboxStore','InboxStore','state','inbox','Inbox','Features/Inbox/State/InboxStore.swift',74,'Holds every pending suggestion, oldest first. visible is the first 10 (capacity); the rest are the queue. isFull, clashCount(for:), accept, dismiss, receive. searchText and goalFilter are stored, but shown is still a TODO(Adit) stub that returns visible unfiltered.'],
+['ProfileStore','ProfileStore','state','profile','Profile','Features/Profile/State/ProfileStore.swift',96,'Everything on Profile that isn\'t the account: the photo (shrunk to 600 px, saved per username), stats computed from goals, and the notifications setting (asks iOS, saved in UserDefaults).'],
+
+['UserRepository','UserRepository','data','user','Repositories','Features/User/Repository/UserRepository.swift',40,'The user endpoints, one method each: signIn (GET users/get/{u}/{p}), signUp (POST users/create), update(username:) and update(password:) (PUT users/update). No state, no decisions.'],
+['ProfilePhotoRepository','ProfilePhotoRepository','data','profile','Repositories','Features/Profile/Repository/ProfilePhotoRepository.swift',37,'Reads and writes the profile photo as a JPEG in Application Support, one file per username. move(from:to:) carries it over on rename.'],
+['TodaySampleData','TodaySampleData','data','today','Sample data','Features/Today/SampleData/TodaySampleData.swift',47,'Three made-up goals with ~150 days of generated activity, and four focus tasks. Same numbers every launch. MyApp gives the goals to TodayStore, ContributionStore and ProfileStore separately.'],
+['InboxSampleData','InboxSampleData','data','inbox','Sample data','Features/Inbox/SampleData/InboxSampleData.swift',30,'13 suggestions: 10 fill the inbox, 3 wait in the queue.'],
+['UserModels','User models','data','user','Models','Features/User/Models/',53,'User (username, createdAt, updatedAt; the username is its id), AuthResponse (decodes a User and the accessToken from one JSON object so the token never sits on User), and UserRules (3–50 character usernames, 8+ character passwords).'],
+['TodayModels','Today models','data','today','Models','Features/Today/Models/',69,'GoalSummary (progress, isOnPace, activity per day), FocusTask, ContributionDay (one heat-map square), ContributionFilter (all or one goal).'],
+['InboxItem','InboxItem','data','inbox','Models','Features/Inbox/Models/InboxItem.swift',16,'A suggested task: title, detail, due date, goal short name.'],
+['ProfileStats','ProfileStats','data','profile','Models','Features/Profile/Models/ProfileStats.swift',11,'Goals completed and tasks completed.'],
+['iOS','iOS storage & permissions','data','profile','Device','UserDefaults · Application Support · UNUserNotificationCenter',0,'Not your code: the system services Profile uses. Photos go to files, the notifications switch to UserDefaults, and permission comes from UNUserNotificationCenter.',1],
+
+['APIClient','APIClient','core','core','Networking','Core/Networking/APIClient.swift',64,'The only HTTP code in the app. Builds a URLRequest, adds Content-Type and (if tokenProvider returns one) Authorization: Bearer, encodes the body, awaits URLSession, and decodes the answer. Any failure leaves as an APIError, so stores handle one error type. HTTPMethod.swift is its enum of GET/POST/PUT/DELETE.'],
+['APICoding','APICoding','core','core','Networking','Core/Networking/APICoding.swift',57,'Shared JSON settings: snake_case ⇄ camelCase keys, and a date parser that copes with FastAPI\'s microseconds and missing time zones.'],
+['APIErrorBody','APIErrorBody','core','core','Networking','Core/Networking/APIErrorBody.swift',36,'Reads an error response. Dacite\'s own {"error":{"code":…}} becomes .server(code); FastAPI\'s 422 {"detail":[…]} becomes .validation; anything else becomes .server with code .unknown.'],
+['TokenStore','TokenStore','core','core','Auth','Core/Auth/TokenStore.swift',17,'Holds the access token in memory for this run only. Nothing on disk, which is why every launch starts signed out.'],
+['Config','Config','core','core','Auth','Core/Config.swift',34,'Finds API_BASE_URL: Info.plist first, then the bundled copy of Secrets.xcconfig. Crashes with a clear message if neither has it.'],
+['APIError','APIError + ErrorCode','core','core','Errors','Core/Errors/APIError.swift, ErrorCode.swift, ErrorContext.swift',79,'APIError: server(status, code, message), validation(fields), transport(URLError), invalidResponse. ErrorCode: the backend\'s code strings as an enum. ErrorContext: what you were doing (signIn, signUp, updateProfile, general), because 401 means different things.'],
+['ErrorMessages','ErrorMessages','core','core','Errors','Core/Errors/ErrorMessages.swift',98,'The only place that words errors. text(for:in:) switches on the error and the context: 401 on sign-in is "wrong password", anywhere else "session expired". Also holds a few fixed messages (photo unreadable, notifications denied).'],
+['FilterChips','FilterChips','core','core','Components','Core/Components/FilterChips.swift',48,'A generic row of glass chips with one selected. Used by the heat map and the inbox goal tabs, so it lives in Core.'],
+['HeatCell','HeatCell','core','core','Components','Core/Components/HeatCell.swift',32,'One heat-map square, shaded by level 0–4.'],
+['MessageLabel','MessageLabel','core','core','Components','Core/Components/MessageLabel.swift',26,'One line under a form: red error with an icon, or grey hint.'],
+['PlaceholderScreen','PlaceholderScreen','core','core','Components','Core/Components/PlaceholderScreen.swift',21,'"This screen isn\'t built yet." Every unbuilt destination points here.'],
+['PrimaryButtonStyle','PrimaryButtonStyle','core','core','Components','Core/Components/PrimaryButtonStyle.swift',26,'The big accent button on the sign-in page (.buttonStyle(.primary)).'],
+['SectionHeader','SectionHeader','core','core','Components','Core/Components/SectionHeader.swift',24,'Bold section title aligned with the card edge. Used on Today.'],
+['DueDateText','DueDateText','core','core','Formatting','Core/Formatting/DueDateText.swift',25,'"Due today", "2 days overdue", "Due Tue, Dec 22", and isOverdue().'],
+['DateDays','Date+Days','core','core','Extensions','Core/Extensions/Date+Days.swift',14,'Date.daysFromToday(n), used to build sample dates.'],
+['DataThumb','Data+Thumbnail','core','core','Extensions','Core/Extensions/Data+Thumbnail.swift',29,'Shrinks image data to a JPEG no longer than N pixels on its longest side.'],
+['Theme','Theme + View+Dacite','core','core','Design','Core/Design/Theme.swift, View+Dacite.swift',59,'All colours (black base, #5E6AD2 accent) and the shared list modifiers daciteListStyle() and daciteRows(). Used by nearly every view, so its lines aren\'t drawn.'],
+['Backend','FastAPI backend','core','core','Outside the app','../Dacite at 127.0.0.1:8000',0,'Your Python server with Postgres. Only the /users endpoints are wired up; goals, tasks and logs aren\'t called yet.',1],
+].map(([id,name,layer,feat,grp,file,lines,desc,ext])=>({id,name,layer,feat,grp,file,lines,desc,ext:!!ext}));
+const byId=Object.fromEntries(N.map(n=>[n.id,n]));
+
+// from>to:label
+const E=`MyApp>AppRouter:creates
+MyApp>UserStore:creates
+MyApp>TodayStore:creates with sample goals
+MyApp>ContributionStore:creates with sample goals
+MyApp>ProfileStore:creates with sample goals
+MyApp>InboxStore:creates with sample items
+MyApp>TokenStore:creates
+MyApp>APIClient:creates with base URL + token closure
+MyApp>UserRepository:creates
+MyApp>Config:reads apiBaseURL
+MyApp>TodaySampleData:reads goals, focus
+MyApp>InboxSampleData:reads items
+MyApp>RootView:shows
+RootView>UserStore:reads user
+RootView>ProfileStore:userChanged(from:to:)
+RootView>AuthView:shows when signed out
+RootView>MainTabView:shows when signed in
+MainTabView>AppRouter:binds selected tab
+MainTabView>InboxStore:badge = visible.count
+MainTabView>TodayView:Today tab
+MainTabView>InboxView:Inbox tab
+MainTabView>ProfileView:Profile tab
+MainTabView>PlaceholderScreen:Review tab
+AuthView>AuthForm:owns as @State, binds fields
+AuthView>UserStore:submit(form), authError, isAuthenticating
+AuthView>MessageLabel:error / hint
+AuthView>PrimaryButtonStyle:submit button
+TodayView>TodayStore:goals, focus, focusRemaining
+TodayView>InboxStore:isFull
+TodayView>ContributionCard:section
+TodayView>ContributionLegend:section footer
+TodayView>GoalRow:one per goal
+TodayView>FocusRow:one per task
+TodayView>InboxFullRow:when inbox is full
+TodayView>SectionHeader:section titles
+TodayView>PlaceholderScreen:goal, task, Queue
+ContributionCard>ContributionStore:filters, weeks, $filter
+ContributionCard>FilterChips:goal chips
+ContributionCard>ContributionGrid:passes weeks
+ContributionGrid>HeatCell:7 per week
+ContributionLegend>HeatCell:levels 0–4
+GoalRow>TodayStore:reads, unused since your edit
+GoalRow>TodayModels:shows a GoalSummary
+FocusRow>TodayStore:isDone, isOverdue, toggle
+FocusRow>DueDateText:due wording
+InboxFullRow>InboxStore:visible.count
+InboxFullRow>AppRouter:tab = .inbox
+InboxView>InboxStore:shown, clashCount, accept, dismiss, $searchText, $goalFilter
+InboxView>InboxRow:one per suggestion
+InboxView>GoalTabs:list header
+InboxView>PlaceholderScreen:suggestion detail
+GoalTabs>FilterChips:wraps
+InboxRow>InfoTile:due, goal, clash
+InboxRow>DueDateText:due wording
+ProfileView>UserStore:user, signOut()
+ProfileView>ProfileStore:stats
+ProfileView>ProfileHeader:top
+ProfileView>StatTile:two stats
+ProfileView>ProfileSettingsSection:settings
+ProfileView>ChangeUsernameView:navigation link
+ProfileView>ChangePasswordView:navigation link
+ProfileHeader>ProfileStore:photo, setPhoto, removePhoto, photoError
+ProfileHeader>ProfileAvatar:photo + closures
+ProfileHeader>MessageLabel:photo error
+ProfileSettingsSection>ProfileStore:notificationsEnabled, setNotifications
+ProfileSettingsSection>PlaceholderScreen:MCP Connections
+ProfileSettingsSection>MessageLabel:permission error
+ChangeUsernameView>UserStore:canRename, rename(to:), saveError
+ChangeUsernameView>UserModels:UserRules for the hint
+ChangeUsernameView>MessageLabel:error / hint
+ChangePasswordView>UserStore:canChangePassword, changePassword(form)
+ChangePasswordView>PasswordForm:owns as @State
+ChangePasswordView>MessageLabel:error / hint
+UserStore>UserRepository:signIn, signUp, update
+UserStore>TokenStore:save(token), clear()
+UserStore>ErrorMessages:words every failure
+UserStore>UserModels:holds User, checks UserRules
+UserStore>APIError:catches, checks isUnauthorized
+AuthForm>UserModels:UserRules limits
+PasswordForm>UserModels:UserRules limits
+TodayStore>TodayModels:holds goals, focus
+TodayStore>DueDateText:isOverdue
+ContributionStore>TodayModels:reads goals, builds days
+InboxStore>InboxItem:holds pending queue
+ProfileStore>ProfilePhotoRepository:load, save, delete, move
+ProfileStore>DataThumb:shrinks to 600 px
+ProfileStore>ErrorMessages:photo, notification text
+ProfileStore>iOS:UserDefaults, permission prompt
+ProfileStore>TodayModels:reads goals for stats
+ProfileStore>ProfileStats:builds
+ProfilePhotoRepository>iOS:JPEG files
+UserRepository>APIClient:send(...)
+UserRepository>UserModels:decodes AuthResponse, User
+TodaySampleData>TodayModels:makes
+TodaySampleData>DateDays:dates
+InboxSampleData>InboxItem:makes
+InboxSampleData>DateDays:dates
+APIClient>TokenStore:asks for token every request
+APIClient>APICoding:encode / decode JSON
+APIClient>APIErrorBody:reads non-2xx bodies
+APIClient>APIError:throws
+APIClient>Backend:HTTP over URLSession
+APIErrorBody>APIError:builds
+ErrorMessages>APIError:switches on`.split('\n').map(s=>{const[a,r]=s.split('>');const i=r.indexOf(':');return{from:a,to:r.slice(0,i),label:r.slice(i+1)}});
+
+const T=[
+{id:'signin',name:'Sign in',note:'<b>Why the screen changes by itself:</b> nothing tells RootView to switch. UserStore is <code>@Observable</code>, RootView read <code>userStore.user</code> in its body, so when step 11 sets it SwiftUI re-runs RootView\'s body and it now picks MainTabView.',
+s:[['AuthView','Your typing goes straight into the AuthForm it owns: TextField is bound to $form.username.'],
+['AuthForm','canSubmit decides if the button is enabled; validationHint is the grey hint.'],
+['AuthView','The button runs Task { await store.submit(form) }. A Task is needed because a button action can\'t await.'],
+['UserStore','submit() checks canSubmit, picks sign-in or sign-up, sets isAuthenticating so the button shows a spinner.'],
+['UserRepository','signIn(username:password:) asks for the path users / get / {username} / {password}.'],
+['APIClient','Builds the URL (each segment percent-encoded), adds headers, awaits URLSession.'],
+['Backend','GET /users/get/… answers with UserAuth JSON.'],
+['APICoding','The decoder turns access_token into accessToken and parses the Python dates.'],
+['UserModels','AuthResponse splits that one object into a User and the token.'],
+['TokenStore','UserStore saves the token in memory. Every later request reads it from here.'],
+['UserStore','user = response.user. This is the line that signs you in.'],
+['RootView','Sees user is no longer nil and fades to MainTabView. Its onChange fires with the new username.'],
+['ProfileStore','userChanged loads that username\'s photo from disk.']]},
+{id:'fail',name:'A request fails',note:'<b>Why the layers stay clean:</b> the client only ever throws <code>APIError</code> (facts), the store only catches and asks <code>ErrorMessages</code> for words, and the view just shows a <code>String?</code>. Change any message in one file and every screen follows.',
+s:[['APIClient','No answer: the URLError becomes APIError.transport. A 4xx/5xx answer goes to APIErrorBody.'],
+['APIErrorBody','Tries Dacite\'s {"error":{"code":…}} first, then FastAPI\'s {"detail":[…]}, then plain text.'],
+['APIError','The result is raw facts: status 401, code .unauthorized, the server\'s message.'],
+['UserStore','The catch block calls ErrorMessages.text(for: error, in: .signIn).'],
+['ErrorMessages','(.unauthorized, .signIn) → "That password isn\'t right." The same code anywhere else → "Your session expired", and the store signs you out.'],
+['UserStore','Stores the sentence in authError.'],
+['AuthView','Reads store.authError and shows it in a red MessageLabel.'],
+['MessageLabel','Red text with an exclamation icon.']]},
+{id:'rename',name:'Rename',note:'<b>Optimistic update:</b> UserStore changes the name on screen before the server answers, keeps a copy of the old user, and puts it back if the request fails. A 401 here means the token expired, so it signs you out instead.',
+s:[['ChangeUsernameView','The draft is view-only @State. Save is enabled only if store.canRename(to: draft).'],
+['UserStore','rename(to:) sets the new username on user right away and isSaving = true.'],
+['UserRepository','update(username:) sends PUT users/update with {"username": …}.'],
+['APIClient','tokenProvider() returns the token from TokenStore → Authorization: Bearer ….'],
+['Backend','Answers with the updated UserPublic.'],
+['UserStore','Keeps the server\'s User. On error: puts the old user back and sets saveError. On 401: signOut(reason:).'],
+['RootView','onChange(of: username) fires with old and new names.'],
+['ProfileStore','userChanged(from:to:) sees a rename and moves the photo.'],
+['ProfilePhotoRepository','Copies old.jpg to new.jpg and deletes the old one.'],
+['ChangeUsernameView','rename returned true, so it calls dismiss().']]},
+{id:'focus',name:'Check off a task',note:'<b>Nothing is sent anywhere:</b> completions live in a Set on TodayStore and vanish on relaunch, because there\'s no tasks endpoint yet.',
+s:[['FocusRow','Tapping the circle runs withAnimation { store.toggle(task) }.'],
+['TodayStore','Adds the task\'s id to completed. focusRemaining goes down by one.'],
+['FocusRow','Re-renders: filled tick, strikethrough title, "Done" instead of the date.'],
+['TodayView','.sensoryFeedback(.success) sees focusRemaining shrink and plays the haptic.']]},
+{id:'accept',name:'Accept suggestions',note:'<b>Which part is view state:</b> which rows are checked is UI-only, so it\'s <code>@State</code> in InboxView. What\'s in the inbox is data, so it\'s in InboxStore. Accept is the moment one hands to the other.',
+s:[['InboxView','Select turns on edit mode; checked rows go into @State selection.'],
+['InboxView','Accept runs act(inbox.accept), passing the selected ids.'],
+['InboxStore','Removes those ids from pending. visible is the first 10, so queued items slide up.'],
+['MainTabView','The badge reads visible.count, so it updates.'],
+['TodayView','isFull is checked again; if under 10, the shortcut row disappears.']]},
+{id:'chip',name:'Pick a heat-map chip',note:'<b>@Bindable at work:</b> ContributionCard gets the store from the environment, which gives a plain reference. <code>@Bindable var store = store</code> lets it write <code>$store.filter</code>, a binding FilterChips can set.',
+s:[['FilterChips','Tapping a chip sets its selection binding.'],
+['ContributionCard','That binding is $store.filter.'],
+['ContributionStore','filter changes, so weeks recomputes: merged activity for All, or one goal\'s.'],
+['ContributionGrid','Gets the new weeks and redraws 20 × 7 cells.'],
+['HeatCell','Each level 0–4 becomes an accent opacity.']]},
+];
+
+const C=[
+['@Observable','Marks a class SwiftUI can watch. While a view\'s body runs, SwiftUI notes which properties it read; when one changes, only those views redraw. Every store uses it.'],
+['.environment / @Environment','MyApp puts each store into the environment once. Any view below pulls it out by type with @Environment(UserStore.self). That\'s why no view takes a store in its initializer.'],
+['@State','Storage owned by a view. In MyApp it keeps the stores alive for the app\'s whole life. Inside views it holds UI-only things: AuthForm, the inbox selection, the username draft.'],
+['@Bindable','Turns an observable object into bindings, so a control can write into it: $store.filter, $inbox.searchText, $router.tab. Needed for stores that came from the environment.'],
+['async / await + Task','Network calls are async. A button can\'t wait, so views wrap calls in Task { await store.submit(form) }. Views don\'t catch anything: stores return a Bool or set an error string.'],
+['@MainActor','Every store runs on the main thread, so after an await, setting user or authError is safe to show right away.'],
+['private(set)','UserStore.user can be read anywhere but only changed inside UserStore. That\'s how the code makes sure views display but never decide.'],
+];
+
+const S=[
+['Sign in / create account','POST users/create, GET users/get','live','Live'],
+['Rename, change password','PUT users/update with the token','live','Live'],
+['Profile photo','JPEG in Application Support','dev','This device'],
+['Notifications switch','Permission only, nothing scheduled','dev','This device'],
+['Today: heat map, goals, focus','TodaySampleData','sample','Sample'],
+['Inbox suggestions','InboxSampleData; accept and dismiss are local','sample','Sample'],
+['Profile stats','Computed from sample goals','sample','Sample'],
+['Review, Queue, goal and task detail, MCP','PlaceholderScreen','none','Not built'],
+];
+
+const G=[
+['Inbox search and goal tabs do nothing','InboxStore.shown is still a TODO(Adit) stub that returns visible unfiltered. The search bar and chips write into the store, but nothing reads them.'],
+['"Untouched for N days" is gone','Your uncommitted GoalRow edit removed the warning. TodayStore.staleDays() still exists with nothing calling it, GoalRow still pulls TodayStore from the environment without using it, and SPEC.md still describes the warning.'],
+['"Inbox is full" no longer says how many are queued','Your uncommitted InboxFullRow edit dropped the "· N waiting" part, and InboxStore has no queue count anymore. SPEC.md still says the row shows it.'],
+['Three stores, three copies of the goals','MyApp hands TodaySampleData.goals separately to TodayStore, ContributionStore and ProfileStore. Fine for sample data; once goals come from the server, one shared source is needed or they\'ll drift apart.'],
+['Accepting a suggestion doesn\'t create a task','accept() only removes items. It doesn\'t add them to Focus, and checking off a focus task isn\'t saved. Both wait on the tasks endpoints.'],
+['The password travels in the URL','Sign-in is GET /users/get/{username}/{password}, so passwords end up in server and proxy logs. That\'s the backend\'s design; a POST body would avoid it.'],
+['Leftover Xcode template','Dacite-UI/ContentView.swift is the "Hello, world!" file Xcode made. Nothing uses it.'],
+];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col=n=>L[n.layer].c;
+const link=id=>{const n=byId[id];return `<button class="link" data-go="${id}" style="--c:${col(n)}">${esc(n.name)}</button>`};
+
+// build map columns
+const map=document.getElementById('map');
+map.insertAdjacentHTML('beforeend',Object.keys(L).map(k=>{
+  let last=null;
+  const items=N.filter(n=>n.layer===k).map(n=>{
+    const g=n.grp&&n.grp!==last?`<div class="grp">${esc(n.grp)}</div>`:'';last=n.grp;
+    return g+`<button class="node${n.ext?' ext':''}" id="n-${n.id}" data-id="${n.id}" style="--c:${col(n)}">${esc(n.name)}</button>`}).join('');
+  return `<div class="col"><div class="colh" style="color:${L[k].c}">${L[k].n}<small>${L[k].d}</small></div>${items}</div>`}).join(''));
+
+const paths=document.getElementById('paths');
+const panel=document.getElementById('panel');
+let sel='UserStore',trace=null,feat='all';
+
+const pt=(el,base)=>{const r=el.getBoundingClientRect();return{l:r.left-base.left,r:r.right-base.left,y:r.top-base.top+r.height/2,cx:r.left-base.left+r.width/2}};
+function curve(a,b){
+  if(Math.abs(a.cx-b.cx)<40){const k=34+Math.abs(a.y-b.y)*.12;return `M${a.r} ${a.y}C${a.r+k} ${a.y},${b.r+k} ${b.y},${b.r+2} ${b.y}`}
+  const right=b.cx>a.cx,x1=right?a.r:a.l,x2=right?b.l-2:b.r+2,dx=(x2-x1)/2;
+  return `M${x1} ${a.y}C${x1+dx} ${a.y},${x2-dx} ${b.y},${x2} ${b.y}`}
+function draw(){
+  const base=map.getBoundingClientRect();let edges=[];
+  if(trace){const s=T.find(t=>t.id===trace).s;for(let i=1;i<s.length;i++)if(s[i-1][0]!==s[i][0])edges.push({from:s[i-1][0],to:s[i][0],k:'tr'})}
+  else if(sel){edges=E.filter(e=>e.from===sel).map(e=>({...e,k:'out'})).concat(E.filter(e=>e.to===sel).map(e=>({...e,k:'in'})))}
+  paths.innerHTML=edges.map(e=>{const a=document.getElementById('n-'+e.from),b=document.getElementById('n-'+e.to);if(!a||!b)return'';
+    const d=curve(pt(a,base),pt(b,base));
+    const st=e.k==='out'?'stroke="#8d96e3" stroke-width="1.8" marker-end="url(#aOut)"':e.k==='tr'?'stroke="#6fd3c7" stroke-width="2.2" marker-end="url(#aTr)"':'stroke="#7a7a7a" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#aIn)"';
+    return `<path d="${d}" fill="none" ${st}/>`}).join('')}
+
+function mark(){
+  const on=new Set(),rel=new Set();
+  if(trace)T.find(t=>t.id===trace).s.forEach(([id])=>on.add(id));
+  else if(sel){on.add(sel);E.forEach(e=>{if(e.from===sel)rel.add(e.to);if(e.to===sel)rel.add(e.from)})}
+  map.classList.toggle('focus',on.size>0);
+  N.forEach(n=>{const el=document.getElementById('n-'+n.id);
+    el.classList.toggle('sel',on.has(n.id));el.classList.toggle('rel',rel.has(n.id));
+    el.classList.toggle('off',feat!=='all'&&n.feat!==feat&&n.feat!=='app'&&!on.has(n.id)&&!rel.has(n.id));
+    el.setAttribute('aria-pressed',on.has(n.id))});
+  draw()}
+
+function showNode(id){
+  sel=id;trace=null;const n=byId[id];
+  const out=E.filter(e=>e.from===id),inn=E.filter(e=>e.to===id);
+  panel.innerHTML=`<div class="meta" style="color:${col(n)}">${L[n.layer].n}${n.feat!=='app'&&n.feat!=='core'?' · '+F[n.feat]:''}${n.lines?' · '+n.lines+' lines':''}</div>
+  <h3>${esc(n.name)}</h3><div class="meta"><code>${esc(n.file)}</code></div><p>${esc(n.desc)}</p>
+  ${out.length?`<h4>Uses</h4><ul>${out.map(e=>`<li>${link(e.to)}<span>${esc(e.label)}</span></li>`).join('')}</ul>`:''}
+  ${inn.length?`<h4>Used by</h4><ul>${inn.map(e=>`<li>${link(e.from)}<span>${esc(e.label)}</span></li>`).join('')}</ul>`:''}`;
+  mark()}
+
+function showTraceOnMap(id){
+  trace=id;sel=null;const t=T.find(x=>x.id===id);
+  panel.innerHTML=`<div class="meta">Walkthrough</div><h3>${esc(t.name)}</h3><ol>${t.s.map(([n,txt])=>`<li>${link(n)} <span style="color:var(--mut)">${esc(txt)}</span></li>`).join('')}</ol><p class="hint">Click any file to leave the walkthrough.</p>`;
+  mark()}
+
+// feature chips
+const featEl=document.getElementById('feat');
+featEl.innerHTML=Object.entries(F).map(([k,v])=>`<button class="chip" data-f="${k}" aria-pressed="${k==='all'}">${v}</button>`).join('');
+featEl.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;feat=b.dataset.f;
+  featEl.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));mark()});
+
+map.addEventListener('click',e=>{const b=e.target.closest('.node');if(b)showNode(b.dataset.id)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;showNode(b.dataset.go);
+  if(!b.closest('#panel'))document.getElementById('n-'+b.dataset.go).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center',inline:'center'})});
+
+// traces
+let cur='signin';
+const trEl=document.getElementById('trchips'),steps=document.getElementById('steps'),note=document.getElementById('trnote');
+trEl.innerHTML=T.map(t=>`<button class="chip" data-t="${t.id}" aria-pressed="${t.id===cur}">${t.name}</button>`).join('');
+function renderTrace(){const t=T.find(x=>x.id===cur);
+  steps.innerHTML=t.s.map(([id,txt])=>`<li style="--c:${col(byId[id])}"><div>${link(id)}<p>${esc(txt)}</p></div></li>`).join('');
+  note.innerHTML=t.note}
+trEl.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;cur=b.dataset.t;
+  trEl.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderTrace()});
+document.getElementById('drawtr').addEventListener('click',()=>{showTraceOnMap(cur);map.scrollIntoView({behavior:'smooth',block:'start'})});
+renderTrace();
+
+document.getElementById('cards').innerHTML=C.map(([h,p])=>`<div class="card"><h3><code>${esc(h)}</code></h3><p>${esc(p)}</p></div>`).join('');
+document.getElementById('stat').innerHTML=S.map(([a,b,k,l])=>`<div class="row"><span>${esc(a)}<small>${esc(b)}</small></span><span class="pill p-${k}">${l}</span></div>`).join('');
+document.getElementById('gaps').innerHTML=G.map(([h,p])=>`<div class="gap"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('');
+
+const ro=new ResizeObserver(draw);ro.observe(map);
+document.fonts?.ready.then(draw);
+showNode('UserStore');
+}
+</script>
+</body>
+</html>

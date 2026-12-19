@@ -1,0 +1,15 @@
+{
+  "originHash" : "b9aca817c37998428a92290b98ece988f1b76f8f2e4f0605c5b0f80397975ce6",
+  "pins" : [
+    {
+      "identity" : "jwtdecode.swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/auth0/JWTDecode.swift",
+      "state" : {
+        "revision" : "29d9624052dfadcb56ad6bc859466ddfa71d4558",
+        "version" : "4.1.0"
+      }
+    }
+  ],
+  "version" : 3
+}

@@ -8,10 +8,10 @@
 import Foundation
 
 /// Matches the backend's `UserPublic`. The API sends no id, so the username identifies the user.
-struct User: Codable, Identifiable, Hashable {
+struct User: Codable, Hashable {
     var username: String
     let createdAt: Date
     var updatedAt: Date
-
-    var id: String { username }
+    let goalsCompleted: Int
+    let tasksCompleted: Int
 }

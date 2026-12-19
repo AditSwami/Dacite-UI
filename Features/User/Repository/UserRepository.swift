@@ -22,8 +22,8 @@ struct UserRepository {
     let client: APIClient
 
     /// GET users/get/{username}/{password}. The backend takes the credentials in the path.
-    func signIn(username: String, password: String) async throws -> AuthResponse {
-        try await client.send(segments: ["users", "get", username, password])
+    func signIn(username: String, password: String) async throws -> User {
+        var user: AuthResponse = try await client.send(segments: ["users", "get", username, password])
     }
 
     func signUp(username: String, password: String) async throws -> AuthResponse {

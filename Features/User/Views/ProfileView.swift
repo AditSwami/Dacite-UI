@@ -1,0 +1,52 @@
+//
+//  ProfileView.swift
+//  Dacite-UI
+//
+//  The Profile tab: photo and username, stats, account, settings, sign out.
+//  Display only: UserStore owns the account and stats, UserPreferencesStore the photo and settings.
+//
+
+import SwiftUI
+
+struct ProfileView: View {
+    @Environment(UserStore.self) private var store
+    @State private var confirmingSignOut = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let user = store.user {
+                    Section { UserHeader(user: user) }
+                        .listRowBackground(Color.clear)
+
+                    Section { UserStatsRow() }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+
+                    Section("Account") {
+                        NavigationLink { ChangeUsernameView() } label: {
+                            LabeledContent { Text(user.username) } label: { Label("Username", systemImage: "person") }
+                        }
+                        NavigationLink { ChangePasswordView() } label: {
+                            Label("Password", systemImage: "key")
+                        }
+                    }
+                    .daciteRows()
+                }
+
+                SettingsSection()
+
+                Section {
+                    Button("Sign Out", role: .destructive) { confirmingSignOut = true }
+                        .confirmationDialog("Sign out of Dacite?", isPresented: $confirmingSignOut, titleVisibility: .visible) {
+                            Button("Sign Out", role: .destructive) { store.signOut() }
+                        }
+                }
+                .daciteRows()
+            }
+            .daciteListStyle()
+            .navigationTitle("Profile")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
