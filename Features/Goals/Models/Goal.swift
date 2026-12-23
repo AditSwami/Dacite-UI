@@ -4,21 +4,23 @@
 //
 //  Created by Adit Swami on 12/19/26.
 //
-//  A goal as the Today screen shows it, with its day-by-day activity.
+//  A goal exactly as the backend sends it (`GoalPublic`). Anything worked out from tasks
+//  (done/total, pace, short name) lives in GoalStore, not here.
 //
 
 import Foundation
 
-struct GoalSummary: Identifiable, Hashable {
-    let id: UUID
-    let title: String
-    /// One or two words for chips ("Dacite", "Yoopa").
-    let shortName: String
-    let done: Int
-    let total: Int
-    let due: Date
-    /// When the goal finishes at its current pace.
-    let projectedFinish: Date
-    /// Tasks completed per day, keyed by the start of that day.
-    var isOnPace: Bool { projectedFinish <= due }
+struct Goal: Identifiable, Hashable, Codable {
+    let id: Int
+    var title: String
+    var description: String
+    var deadline: Date
+    var status: GoalStatus
+    let createdAt: Date
+    var updatedAt: Date
+}
+
+/// Matches the backend's `GoalStatus`.
+enum GoalStatus: String, Codable {
+    case queued, active, closed
 }

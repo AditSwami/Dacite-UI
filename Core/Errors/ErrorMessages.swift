@@ -24,6 +24,7 @@ enum ErrorMessages {
     }
 
     static let generic = "Something went wrong. Try again."
+    static let contributionsUnavailable = "Could not pull contribution graph"
     static let sessionExpired = "Your session expired. Sign in again."
     static let photoUnreadable = "Couldn't use that photo. Try a different one."
     static let notificationsDenied = "Notifications are off for Dacite. Turn them on in Settings → Notifications."

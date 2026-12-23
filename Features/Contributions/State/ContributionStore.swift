@@ -15,7 +15,7 @@ final class ContributionStore {
     static let weeksShown = 20
 
     /// The goal whose contributions are shown; nil means all goals.
-    var goalFilter: GoalSummary.ID?
+    var goalFilter: Goal.ID?
     /// Days from the last fetch, as the server sent them.
     private(set) var days: [ContributionDay] = []
     /// Ready to show when the last fetch failed.
@@ -27,44 +27,42 @@ final class ContributionStore {
         calendar.firstWeekday = 1   // Sunday
         return calendar
     }()
+    
+    
+    // How many days the Weekly Report for Goals Shows
+    private let goalMapRange = 7
 
     init(repo: ContributionRepository) {
         self.repo = repo
     }
 
-    var caption: String { "Last \(Self.weeksShown) weeks" }
-
     // MARK: - Loading
 
     /// Fetches the days for `goalFilter`.
     func load() async {
-        // TODO(Adit): fetch from the Sunday that starts the first column (see `weeks`) to today:
-        // `repo.all(from:to:)` when `goalFilter` is nil, else `repo.goal(_:from:to:)` (needs the goal's
-        // backend id, an Int). Put the result's `heatmap` in `days` and clear `errorMessage`. On failure
-        // set `errorMessage` with `ErrorMessages.text(for:in:)`; a 401 means UserStore.signOut(reason:).
+        guard let range = getDateRange(weeks: Self.weeksShown) else { return }
+        do {
+            days = try await repo.all(from: range.start, to: range.end).heatmap
+            errorMessage = nil
+        } catch {
+            errorMessage = ErrorMessages.text(for: error, in: .general)
+        }
     }
 
     // MARK: - Grid
 
-    /// `weeksShown` columns of seven days, ending with the current week. Days the server
-    /// didn't send (such as future days this week) count 0.
-    var weeks: [[ContributionDay]] {
-        let today = calendar.startOfDay(for: .now)
-        let thisWeek = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? today
-        let counts = Dictionary(days.map { ($0.date, $0.count) }, uniquingKeysWith: +)
-        return (0..<Self.weeksShown).reversed().map { weeksAgo in
-            let weekStart = calendar.date(byAdding: .weekOfYear, value: -weeksAgo, to: thisWeek) ?? thisWeek
-            return (0..<7).map { offset in
-                let date = calendar.date(byAdding: .day, value: offset, to: weekStart) ?? weekStart
-                return ContributionDay(date: date, count: counts[date] ?? 0)
-            }
-        }
+    /// Whole weeks ending with the current one, Sunday to Saturday, so every column of the grid is full.
+    func getDateRange(weeks: Int) -> (start: Date, end: Date)? {
+        guard let sunday = calendar.dateInterval(of: .weekOfYear, for: .now)?.start,
+              let start = calendar.date(byAdding: .day, value: -7 * (weeks - 1), to: sunday),
+              let end = calendar.date(byAdding: .day, value: 6, to: sunday) else { return nil }
+        return (start, end)
     }
 
-    var totalShown: Int { weeks.joined().map(\.count).reduce(0, +) }
-
+    /// True for today's square, which the grid outlines.
     func isToday(_ day: ContributionDay) -> Bool { calendar.isDateInToday(day.date) }
 
+    /// True for days after today, which the grid fades.
     func isFuture(_ day: ContributionDay) -> Bool { day.date > calendar.startOfDay(for: .now) }
 
     /// How dark a day's square is, 0–4.

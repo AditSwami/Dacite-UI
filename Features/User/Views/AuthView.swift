@@ -12,6 +12,7 @@ struct AuthView: View {
     private enum Field { case username, password, confirm }
 
     @Environment(UserStore.self) private var store
+    @Environment(SessionCoordinator.self) private var session
     @State private var form = AuthForm()
     @FocusState private var focus: Field?
 
@@ -111,6 +112,6 @@ struct AuthView: View {
 
     private func submit() {
         focus = nil
-        Task { await store.submit(form) }
+        Task { await session.submit(form) }
     }
 }

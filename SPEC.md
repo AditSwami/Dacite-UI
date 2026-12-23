@@ -28,6 +28,8 @@ next. Don't bundle unrequested cleanups or renames into a change; mention them a
 - Native segmented picker switches Sign In ⇄ Create Account. One form card, one primary button.
 - Create Account checks before sending: username 3–50 characters, password ≥ 8, passwords match.
 - Server errors appear under the fields in plain words (see *Errors*).
+- Sign in, sign up and sign out go through `SessionCoordinator` (`App/`), which then loads goals,
+  tasks and contributions side by side, and clears them on sign-out. ⏳ Both are still stubs.
 
 ### Today 🧪
 Not a feature: a screen (`App/TodayView.swift`) built from the Contributions, Inbox, Goals and
@@ -36,7 +38,8 @@ Tasks features. Top to bottom:
 2. **Contributions** — heat map of tasks completed, last 20 weeks, one column per week (Sun–Sat, no row labels).
    Native glass chips above it: **All** plus each goal's short name. Picking a chip shows only that goal's activity.
    A day is only what the server sends, `{date, count}`; its shade, "today" and "future" are worked out by
-   `ContributionStore`. ⏳ Fetching (`ContributionStore.load()`) is still a stub, so the map is empty.
+   `ContributionStore`. ⏳ Picking a goal's chip doesn't narrow the map yet (`load()` always fetches all goals).
+   If it can't be fetched, a random sample map shows behind frosted glass: "Could not pull contribution graph".
    Today's square is outlined; future days are faded. Legend ("Less … More") under the card.
 3. **Inbox is full** — shown **only when the inbox holds 10 suggestions**. Says how many wait in the
    queue. Tapping it switches to the Inbox tab.
@@ -45,6 +48,9 @@ Tasks features. Top to bottom:
    pace. A goal that is behind pace and has had no task done for 5+ days shows a small red
    "Untouched for N days" warning. On-pace goals never show it.
 5. **Focus** — today's tasks. Checkbox completes a task (haptic); overdue tasks are red.
+
+With no goals or no tasks, that section shows samples behind frosted glass (`FrostedPlaceholder`) with a
+message and an **Add goal** / **Add task** button. ⏳ The add screens are placeholders.
 
 ### Inbox 🧪
 - Suggested tasks waiting for review. **At most 10 are shown.** Extra suggestions wait in a queue
@@ -58,7 +64,9 @@ Tasks features. Top to bottom:
 - The tab badge shows how many suggestions are visible.
 
 ### Review ⏳
-Weekly review. Placeholder screen.
+Weekly review. Native large "Review" title with the week it covers as its subtitle
+(e.g. December 20 – 26), styled like Today's. Which week that is comes from `ReviewStore.period`
+(⏳ placeholder: this Sun–Sat week). The body is still a placeholder.
 
 ### Profile ✅ (stats 🧪)
 A tab, not a feature: its screen and account/settings code live in `Features/User`

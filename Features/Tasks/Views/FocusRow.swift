@@ -9,7 +9,7 @@ import SwiftUI
 
 struct FocusRow: View {
     @Environment(TaskStore.self) private var store
-    let task: FocusTask
+    let task: GoalTask
 
     var body: some View {
         let isDone = store.isDone(task)
@@ -34,7 +34,7 @@ struct FocusRow: View {
                     Text(task.title)
                         .strikethrough(isDone)
                         .foregroundStyle(isDone ? Theme.textSecondary : Theme.textPrimary)
-                    Text("\(task.goalName) · \(Text(isDone ? "Done" : DueDateText.string(for: task.due)).foregroundStyle(isOverdue ? Theme.bad : Theme.textSecondary))")
+                    Text("\(Text(isDone ? "Done" : DueDateText.string(for: task.deadline)).foregroundStyle(isOverdue ? Theme.bad : Theme.textSecondary))")
                         .font(.subheadline)
                         .foregroundStyle(Theme.textSecondary)
                 }

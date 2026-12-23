@@ -15,8 +15,8 @@ struct SectionHeader: View {
 
     var body: some View {
         Text(title)
-            .font(.title3.bold())
-            .foregroundStyle(Theme.textPrimary)
+            .font(.title3)
+            .foregroundStyle(Theme.textSecondary)
             .textCase(nil)
             .padding(.leading, -cardInset)
             .accessibilityAddTraits(.isHeader)

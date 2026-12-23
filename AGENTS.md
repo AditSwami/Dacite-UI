@@ -31,8 +31,10 @@ whether a sheet is open), layout math, and formatting a value for display.
 
 ## Where things go
 ```
-App/            entry point, composition root (MyApp), RootView, MainTabView, AppRouter, and
-                screens that combine several features (TodayView). A screen is not a feature.
+App/            entry point, composition root (MyApp), RootView, MainTabView, AppRouter,
+                screens that combine several features (TodayView), and SessionCoordinator, which
+                runs steps that span stores (sign in → load everything, sign out → clear everything).
+                A screen is not a feature. A store never calls another store; the coordinator does.
 Core/
   Components/   reusable views used by 2+ features (SectionHeader, FilterChips, HeatCell…)
   Design/       Theme colors and shared view modifiers (daciteListStyle, daciteRows)

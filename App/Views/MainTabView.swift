@@ -22,7 +22,7 @@ struct MainTabView: View {
             }
             .badge(inbox.visible.count)
             Tab("Review", systemImage: "chart.line.uptrend.xyaxis", value: .review) {
-                NavigationStack { PlaceholderScreen(title: "Weekly Review", systemImage: "chart.line.uptrend.xyaxis") }
+                ReviewView()
             }
             Tab("Profile", systemImage: "person.crop.circle", value: AppTab.profile) {
                 ProfileView()

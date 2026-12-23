@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dacite-UI system map</title>
-<meta name="claude:search" content="An interactive map of a SwiftUI iOS app's code: every file placed in its layer (app, views, stores, data, core) with lines showing who calls whom. Click a file to see what it does and its connections, or play a walkthrough of what happens when you sign in, rename, check off a task or accept a suggestion. Dark, architecture diagram, codebase explainer.">
+<meta name="claude:search" content="An interactive map of a SwiftUI iOS app's code: every file placed in its layer (app, views, stores, data, core) with lines showing who calls whom. Click a file to see what it does and its connections, or play a walkthrough of what happens when you sign in, load the heat map, rename, check off a task or accept a suggestion. Dark, architecture diagram, codebase explainer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -42,7 +42,7 @@ button:focus-visible{outline:2px solid var(--act);outline-offset:2px}
 .mapwrap{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:1100px){.mapwrap{grid-template-columns:minmax(0,1fr) 360px}}
 .mapscroll{overflow-x:auto;background:var(--sf);border-radius:22px}
-.map{position:relative;display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:18px;padding:18px;min-width:880px}
+.map{position:relative;display:grid;grid-template-columns:repeat(5,minmax(172px,1fr));gap:16px;padding:18px;min-width:960px}
 .map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .col{display:flex;flex-direction:column;gap:6px;position:relative;z-index:1}
 .colh{font-weight:700;font-size:15px;margin-bottom:2px}
@@ -51,6 +51,7 @@ button:focus-visible{outline:2px solid var(--act);outline-offset:2px}
 .node{display:flex;align-items:center;gap:7px;text-align:left;border:1px solid var(--ln);background:#0c0c0c;border-radius:10px;padding:7px 9px;font-size:13px;font-weight:600;line-height:1.2;overflow-wrap:anywhere;transition:opacity .15s,border-color .15s,background .15s}
 .node::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
 .node.ext{border-style:dashed}
+.node.bad{border-color:var(--bad)}
 .node.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,#0c0c0c)}
 .node.rel{border-color:color-mix(in srgb,var(--c) 60%,transparent)}
 .map.focus .node:not(.sel):not(.rel){opacity:.28}
@@ -116,7 +117,7 @@ footer{color:var(--dim);font-size:13px}
 <section class="band">
 <div class="in">
 <h1>How Dacite-UI fits together</h1>
-<p class="lede"><b>65 Swift files, about 2,600 lines.</b> Every tap goes left to right: a view calls a store, the store decides, a repository sends it, the API client talks to the backend. Results flow back the same way and SwiftUI redraws whatever read the changed value. Click any file to see what it does and who it talks to.</p>
+<p class="lede"><b>69 Swift files, about 2,600 lines, six features.</b> Every tap goes left to right: a view calls a store, the store decides, a repository sends it, the API client talks to the backend. Results flow back the same way and SwiftUI redraws whatever read the changed value. Today and Profile are screens that combine features, not features themselves. Click any file to see what it does and who it talks to. Red outlines mark files that don't compile right now.</p>
 <div class="strip" aria-label="Layers">
 <span class="k-app">App: wiring</span><i>→</i>
 <span class="k-view">Views: show</span><i>→</i>
@@ -163,138 +164,166 @@ footer{color:var(--dim);font-size:13px}
 <div class="in two">
 <div>
 <h2>What's real and what's sample</h2>
-<p class="lede">Only the account talks to the server. Everything on Today and Inbox comes from <code>SampleData</code> files that <code>MyApp</code> hands to the stores at launch.</p>
+<p class="lede">The sample data is gone. Only the account talks to the server; the heat map is wired up to its repository but not called yet; goals, tasks and inbox start empty.</p>
 <div class="stat" id="stat"></div>
 </div>
 <div>
 <h2>Where the code and the spec disagree</h2>
-<p class="lede">Found while tracing. Two come from edits you haven't committed yet.</p>
+<p class="lede">Found while tracing the new structure, including your uncommitted edits.</p>
 <div class="gaps" id="gaps"></div>
 </div>
 </div>
 </section>
 
-<footer class="band"><div class="in">Read from the working tree on Dec 19, 2026, including uncommitted changes. File sizes are line counts.</div></footer>
+<footer class="band"><div class="in">Read from the working tree of feat/review-page on Dec 20, 2026, including uncommitted changes. File sizes are line counts.</div></footer>
 
 <script>
 {
-const L={app:{n:'App',c:'var(--app)',d:'Starts the app, builds the stores'},view:{n:'Views',c:'var(--view)',d:'Show things, forward taps'},state:{n:'Stores',c:'var(--state)',d:'Hold data, decide'},data:{n:'Data',c:'var(--data)',d:'Repositories, sample data, models'},core:{n:'Core',c:'var(--core)',d:'Shared by every feature'}};
-const F={all:'Everything',user:'Sign in',today:'Today',inbox:'Inbox',profile:'Profile',core:'Core'};
+const L={app:{n:'App',c:'var(--app)',d:'Starts the app, builds the stores'},view:{n:'Views',c:'var(--view)',d:'Show things, forward taps'},state:{n:'Stores',c:'var(--state)',d:'Hold data, decide'},data:{n:'Data',c:'var(--data)',d:'Repositories and models'},core:{n:'Core',c:'var(--core)',d:'Shared by every feature'}};
+const F={all:'Everything',user:'User',goals:'Goals',tasks:'Tasks',contributions:'Contributions',inbox:'Inbox',review:'Review',core:'Core'};
 
-// id, name, layer, feature, group, file, lines, what it does
+// id, name, layer, feature, group, file, lines, what it does, flag (ext = outside your code, bad = doesn't compile)
 const N=[
-['MyApp','MyApp','app','app','','App/MyApp.swift',41,'The composition root and the @main entry point. Builds every store exactly once (held in @State so they live as long as the app), wires TokenStore → APIClient → UserRepository → UserStore, seeds Today, Inbox and Profile with sample data, and injects all six stores into the environment so any view can pull one out by type.'],
-['RootView','RootView','app','app','','App/RootView.swift',31,'The first screen. If UserStore.user is nil it shows AuthView, otherwise MainTabView, with a fade between them. It also watches the username and calls ProfileStore.userChanged so the right photo loads on sign-in and follows a rename.'],
-['MainTabView','MainTabView','app','app','','App/MainTabView.swift',32,'The four tabs: Today, Inbox, Review, Profile. The selected tab is bound to AppRouter.tab, so other screens can switch it. The Inbox tab badge is InboxStore.visible.count. Review is a placeholder.'],
-['AppRouter','AppRouter','app','app','','App/AppRouter.swift',17,'One observable property: which tab is showing. It exists so a view deep inside Today (InboxFullRow) can jump to the Inbox tab without knowing about TabView.'],
+['MyApp','MyApp','app','app','','App/MyApp.swift',45,'The composition root and @main entry point. Its init() builds one TokenStore and one APIClient shared by every feature, then UserStore (with UserRepository) and ContributionStore (with ContributionRepository). Goals, tasks and inbox start empty. All eight stores go into the environment. It still calls GoalStore(goals: []), which no longer exists, so it doesn\'t compile right now.'],
+['RootView','RootView','app','app','','App/RootView.swift',31,'The first screen. If UserStore.user is nil it shows AuthView, otherwise MainTabView. Watches the username and tells UserPreferencesStore, which drops the photo on sign-out.'],
+['MainTabView','MainTabView','app','app','','App/MainTabView.swift',32,'The four tabs: Today, Inbox, Review, Profile. The selected tab is bound to AppRouter.tab. The Inbox badge is InboxStore.visible.count. Review is now a real ReviewView.'],
+['AppRouter','AppRouter','app','app','','App/AppRouter.swift',17,'One observable property: which tab is showing. Lets InboxFullRow jump to the Inbox tab.'],
+['TodayView','TodayView','app','app','','App/TodayView.swift',82,'The Today tab. Not a feature any more: a screen that puts features together. Contributions (given GoalStore\'s goals for its chips), the "Inbox is full" shortcut, Goals from GoalStore and Focus from TaskStore. Empty sections show EmptyRow. Haptic when TaskStore.focusRemaining drops.'],
 
-['AuthView','AuthView','view','user','Sign in','Features/User/Views/AuthView.swift',116,'The sign-in / create-account page. Owns an AuthForm in @State and binds its text fields straight into it. The button calls UserStore.submit(form) inside a Task. Shows UserStore.authError in red, or the form\'s validation hint in grey.'],
-['TodayView','TodayView','view','today','Today','Features/Today/Views/TodayView.swift',74,'The Today tab: a large-title List with four sections: Contributions (heat map), an "Inbox is full" shortcut that appears only when InboxStore.isFull, Goals in TodayStore\'s order, and Focus tasks. Plays a success haptic when focusRemaining drops. Goal, task and Queue taps open placeholders.'],
-['ContributionCard','ContributionCard','view','today','Today','Features/Today/Views/ContributionCard.swift',23,'Goal chips above the heat map. Uses @Bindable to turn ContributionStore.filter into a binding for FilterChips, then hands store.weeks to ContributionGrid.'],
-['ContributionGrid','ContributionGrid','view','today','Today','Features/Today/Views/ContributionGrid.swift',40,'Draws the heat map: one column per week, seven HeatCells per column. Measures its own width and sizes cells to fill it exactly. Outlines today, fades future days.'],
-['ContributionLegend','ContributionLegend','view','today','Today','Features/Today/Views/ContributionLegend.swift',22,'The "Less ▢▢▢▢▢ More" key under the heat map: five HeatCells at levels 0–4.'],
-['GoalRow','GoalRow','view','today','Today','Features/Today/Views/GoalRow.swift',41,'One goal: title, done/total, a white progress bar, due date and on/behind pace. It still reads TodayStore from the environment, but since your uncommitted edit it no longer uses it (the "Untouched for N days" warning was removed).'],
-['FocusRow','FocusRow','view','today','Today','Features/Today/Views/FocusRow.swift',44,'One focus task: a checkbox that calls TodayStore.toggle(task), and a link with the title and "goal · due date". Asks the store isDone / isOverdue to pick colours; DueDateText words the date.'],
-['InboxFullRow','InboxFullRow','view','today','Today','Features/Today/Views/InboxFullRow.swift',42,'The "Inbox is full" shortcut on Today. Tapping it sets AppRouter.tab = .inbox. Subtitle reads InboxStore.visible.count.'],
-['InboxView','InboxView','view','inbox','Inbox','Features/Inbox/Views/InboxView.swift',101,'The Inbox tab. A List with native selection: Select turns on edit mode, checked rows live in @State selection, and the bottom bar\'s Dismiss / Accept pass that set to InboxStore. Search text and goal tab are bound into InboxStore with @Bindable. Hides the tab bar while selecting.'],
-['GoalTabs','GoalTabs','view','inbox','Inbox','Features/Inbox/Views/GoalTabs.swift',24,'"All" plus one chip per goal above the inbox list. A thin wrapper that builds FilterChips options with nil meaning All.'],
-['InboxRow','InboxRow','view','inbox','Inbox','Features/Inbox/Views/InboxRow.swift',48,'One suggestion: title, a one-line description, then InfoTiles for due date and goal, plus a red "Clashes with N tasks" tile when the clash count it was given is above 0.'],
-['InfoTile','InfoTile','view','inbox','Inbox','Features/Inbox/Views/InfoTile.swift',30,'A small tinted capsule: icon plus one short fact. Only Inbox uses it, so it lives in the feature\'s Views folder.'],
-['ProfileView','ProfileView','view','profile','Profile','Features/Profile/Views/ProfileView.swift',58,'The Profile tab: header, two stat tiles, Account links (username, password), the Settings section, and a confirmed Sign Out that calls UserStore.signOut().'],
-['ProfileHeader','ProfileHeader','view','profile','Profile','Features/Profile/Views/ProfileHeader.swift',34,'Photo, username and member-since date. Passes ProfileStore.setPhoto and removePhoto into ProfileAvatar as closures.'],
-['ProfileAvatar','ProfileAvatar','view','profile','Profile','Features/Profile/Views/ProfileAvatar.swift',66,'The round photo wrapped in a PhotosPicker. When you pick, it loads the image data and calls onPick; long-press offers Remove Photo. Knows nothing about stores: it only gets data and closures.'],
-['StatTile','StatTile','view','profile','Profile','Features/Profile/Views/StatTile.swift',30,'One big number with a label, on a card. Used twice on Profile.'],
-['ProfileSettingsSection','ProfileSettingsSection','view','profile','Profile','Features/Profile/Views/ProfileSettingsSection.swift',36,'Notifications switch and the MCP Connections placeholder. The switch uses a custom Binding: it reads ProfileStore.notificationsEnabled, and flipping it asks the store, which may refuse if iOS says no.'],
-['ChangeUsernameView','ChangeUsernameView','view','profile','Profile','Features/Profile/Views/ChangeUsernameView.swift',55,'Edit the username. The draft is UI-only @State; Save is enabled by UserStore.canRename(to:) and calls rename(to:). Closes itself when that returns true.'],
-['ChangePasswordView','ChangePasswordView','view','profile','Profile','Features/Profile/Views/ChangePasswordView.swift',51,'New + confirm password. Owns a PasswordForm in @State for the rules, calls UserStore.changePassword(form), closes on success.'],
+['AuthView','AuthView','view','user','User','Features/User/Views/AuthView.swift',116,'The sign-in / create-account page. Owns an AuthForm in @State and binds its fields into it. The button calls UserStore.submit(form) in a Task. Shows authError in red, or the form\'s hint in grey.'],
+['ProfileView','ProfileView','view','user','User','Features/User/Views/ProfileView.swift',52,'The Profile tab, now part of the User feature: header, stats row, Account links, Settings, confirmed Sign Out. Reads only UserStore itself; its subviews read UserPreferencesStore.'],
+['UserHeader','UserHeader','view','user','User','Features/User/Views/UserHeader.swift',34,'Photo, username, member-since date. Passes UserPreferencesStore.setPhoto and removePhoto into UserPhoto as closures. (Was ProfileHeader.)'],
+['UserPhoto','UserPhoto','view','user','User','Features/User/Views/UserPhoto.swift',66,'The round photo inside a PhotosPicker; long-press offers Remove Photo. Gets only data and closures, no store. (Was ProfileAvatar.)'],
+['UserStatsRow','UserStatsRow','view','user','User','Features/User/Views/UserStatsRow.swift',19,'Two StatTiles side by side, reading UserStore.stats. New: this used to be inline in ProfileView.'],
+['StatTile','StatTile','view','user','User','Features/User/Views/StatTile.swift',30,'One big number with a label, on a card.'],
+['SettingsSection','SettingsSection','view','user','User','Features/User/Views/SettingsSection.swift',36,'Notifications switch and the MCP Connections placeholder. The switch\'s custom Binding reads UserPreferencesStore.notificationsEnabled; flipping it asks the store, which may refuse. (Was ProfileSettingsSection.)'],
+['ChangeUsernameView','ChangeUsernameView','view','user','User','Features/User/Views/ChangeUsernameView.swift',55,'Edit the username. Draft in @State; Save is enabled by UserStore.canRename(to:) and calls rename(to:). Closes on success.'],
+['ChangePasswordView','ChangePasswordView','view','user','User','Features/User/Views/ChangePasswordView.swift',51,'New + confirm password. Owns a PasswordForm, calls UserStore.changePassword(form), closes on success.'],
+['GoalRow','GoalRow','view','goals','Goals','Features/Goals/Views/GoalRow.swift',40,'One goal: title, done/total, white progress bar, due date, on/behind pace. Takes a GoalSummary and reads no store.'],
+['FocusRow','FocusRow','view','tasks','Tasks','Features/Tasks/Views/FocusRow.swift',44,'One focus task: a checkbox that calls TaskStore.toggle(task), and a link with the title and "goal · due date".'],
+['ContributionCard','ContributionCard','view','contributions','Contributions','Features/Contributions/Views/ContributionCard.swift',30,'Goal chips above the heat map. The goals are passed in by TodayView; the chip picks ContributionStore.goalFilter. .task(id: goalFilter) calls store.load() on appear and on every chip change. Shows errorMessage under the grid.'],
+['ContributionGrid','ContributionGrid','view','contributions','Contributions','Features/Contributions/Views/ContributionGrid.swift',41,'Draws 20 columns × 7 HeatCells. Now reads the store itself and asks it for level, isToday and isFuture per day, so those aren\'t stored on the day any more.'],
+['ContributionLegend','ContributionLegend','view','contributions','Contributions','Features/Contributions/Views/ContributionLegend.swift',22,'The "Less ▢▢▢▢▢ More" key under the heat map.'],
+['InboxView','InboxView','view','inbox','Inbox','Features/Inbox/Views/InboxView.swift',101,'The Inbox tab. Native List selection: Select turns on edit mode, checked rows live in @State, the bottom bar\'s Dismiss / Accept pass them to InboxStore. Search text and goal tab bind into InboxStore.'],
+['GoalTabs','GoalTabs','view','inbox','Inbox','Features/Inbox/Views/GoalTabs.swift',24,'"All" plus one chip per goal name above the inbox list. Wraps FilterChips.'],
+['InboxRow','InboxRow','view','inbox','Inbox','Features/Inbox/Views/InboxRow.swift',48,'One suggestion: title, one-line description, InfoTiles for due date and goal, red clash tile when needed.'],
+['InfoTile','InfoTile','view','inbox','Inbox','Features/Inbox/Views/InfoTile.swift',30,'A small tinted capsule with an icon and one short fact.'],
+['InboxFullRow','InboxFullRow','view','inbox','Inbox','Features/Inbox/Views/InboxFullRow.swift',42,'The "Inbox is full" shortcut shown on Today. Moved into the Inbox feature. Sets AppRouter.tab = .inbox.'],
+['ReviewView','ReviewView','view','review','Review','Features/Review/Views/ReviewView.swift',34,'The Review tab: large "Review" title with ReviewStore.period as its subtitle (e.g. December 20 – 26). The body is still "not built yet".'],
 
-['UserStore','UserStore','state','user','Account','Features/User/State/UserStore.swift',118,'The single source of truth for who is signed in. Holds user, isAuthenticating, isSaving, authError and saveError, all private(set) so only it can change them. submit() signs in or up; rename() is optimistic and rolls back on failure; any 401 calls signOut(reason:). Turns every error into words through ErrorMessages.'],
-['AuthForm','AuthForm','state','user','Account','Features/User/State/AuthForm.swift',57,'What\'s typed on the sign-in page and its rules: mode (sign in / create account), username, password, confirm. canSubmit enables the button; validationHint is the grey message. Clears confirm when the mode flips.'],
-['PasswordForm','PasswordForm','state','user','Account','Features/User/State/PasswordForm.swift',28,'New and confirm password plus the rules (≥ 8 characters, must match).'],
-['TodayStore','TodayStore','state','today','Today','Features/Today/State/TodayStore.swift',70,'Goals and focus tasks for Today. goals is sorted least-worked first (fewest tasks in the last 7 days, then longest idle). Tracks which focus tasks are completed in a Set and exposes isDone, isOverdue, toggle. Also has staleDays(), which nothing calls right now.'],
-['ContributionStore','ContributionStore','state','today','Today','Features/Today/State/ContributionStore.swift',80,'Builds the heat map. filter is All or one goal; weeks recomputes 20 columns × 7 ContributionDays by merging every goal\'s activity (or just one). level(for:) maps a count to the 5 shades.'],
-['InboxStore','InboxStore','state','inbox','Inbox','Features/Inbox/State/InboxStore.swift',74,'Holds every pending suggestion, oldest first. visible is the first 10 (capacity); the rest are the queue. isFull, clashCount(for:), accept, dismiss, receive. searchText and goalFilter are stored, but shown is still a TODO(Adit) stub that returns visible unfiltered.'],
-['ProfileStore','ProfileStore','state','profile','Profile','Features/Profile/State/ProfileStore.swift',96,'Everything on Profile that isn\'t the account: the photo (shrunk to 600 px, saved per username), stats computed from goals, and the notifications setting (asks iOS, saved in UserDefaults).'],
+['UserStore','UserStore','state','user','User','Features/User/State/UserStore.swift',124,'Who is signed in. Holds user, isAuthenticating, isSaving, authError, saveError and now stats (zeros until a TODO(Adit) fills them). submit() signs in or up, rename() is optimistic, any 401 signs out. The sign-in branch of submit() currently ends in an unfinished "try await" line, so it doesn\'t compile.','bad'],
+['AuthForm','AuthForm','state','user','User','Features/User/State/AuthForm.swift',57,'What\'s typed on the sign-in page and its rules: canSubmit and validationHint.'],
+['PasswordForm','PasswordForm','state','user','User','Features/User/State/PasswordForm.swift',28,'New and confirm password plus the rules.'],
+['UserPreferencesStore','UserPreferencesStore','state','user','User','Features/User/State/UserPreferencesStore.swift',61,'The photo and app settings (replaces ProfileStore). Nothing is saved any more: the photo (shrunk to 600 px) and the notifications switch live in memory until sign-out or relaunch.'],
+['GoalStore','GoalStore','state','goals','Goals','Features/Goals/State/GoalStore.swift',18,'The user\'s goals: private(set) var goals. Mid-edit: init(for uid:) is async and stops at "let res =", so it doesn\'t compile. The least-worked-first ordering that TodayStore used to do isn\'t here.','bad'],
+['TaskStore','TaskStore','state','tasks','Tasks','Features/Tasks/State/TaskStore.swift',29,'Today\'s focus tasks and which are done: isDone, isOverdue, focusRemaining, toggle. Split out of the old TodayStore. Local only; starts empty.'],
+['ContributionStore','ContributionStore','state','contributions','Contributions','Features/Contributions/State/ContributionStore.swift',83,'The heat map. goalFilter (nil = all goals), days as the server sent them, errorMessage. weeks lays the days into 20 Sunday-first columns; level, isToday and isFuture are worked out here. load() is a TODO(Adit) stub, so days stays empty.'],
+['InboxStore','InboxStore','state','inbox','Inbox','Features/Inbox/State/InboxStore.swift',74,'Pending suggestions, oldest first; visible is the first 10. isFull, clashCount, accept, dismiss, receive. Starts empty now that sample data is gone. shown is still a TODO(Adit) stub.'],
+['ReviewStore','ReviewStore','state','review','Review','Features/Review/State/ReviewStore.swift',22,'Which days the review covers: period. A TODO(Adit) placeholder returns this Sun–Sat week.'],
 
-['UserRepository','UserRepository','data','user','Repositories','Features/User/Repository/UserRepository.swift',40,'The user endpoints, one method each: signIn (GET users/get/{u}/{p}), signUp (POST users/create), update(username:) and update(password:) (PUT users/update). No state, no decisions.'],
-['ProfilePhotoRepository','ProfilePhotoRepository','data','profile','Repositories','Features/Profile/Repository/ProfilePhotoRepository.swift',37,'Reads and writes the profile photo as a JPEG in Application Support, one file per username. move(from:to:) carries it over on rename.'],
-['TodaySampleData','TodaySampleData','data','today','Sample data','Features/Today/SampleData/TodaySampleData.swift',47,'Three made-up goals with ~150 days of generated activity, and four focus tasks. Same numbers every launch. MyApp gives the goals to TodayStore, ContributionStore and ProfileStore separately.'],
-['InboxSampleData','InboxSampleData','data','inbox','Sample data','Features/Inbox/SampleData/InboxSampleData.swift',30,'13 suggestions: 10 fill the inbox, 3 wait in the queue.'],
-['UserModels','User models','data','user','Models','Features/User/Models/',53,'User (username, createdAt, updatedAt; the username is its id), AuthResponse (decodes a User and the accessToken from one JSON object so the token never sits on User), and UserRules (3–50 character usernames, 8+ character passwords).'],
-['TodayModels','Today models','data','today','Models','Features/Today/Models/',69,'GoalSummary (progress, isOnPace, activity per day), FocusTask, ContributionDay (one heat-map square), ContributionFilter (all or one goal).'],
+['UserRepository','UserRepository','data','user','Repositories','Features/User/Repository/UserRepository.swift',40,'signIn (GET users/get/{u}/{p}), signUp (POST users/create), update(username:) and update(password:) (PUT users/update).'],
+['ContributionRepository','ContributionRepository','data','contributions','Repositories','Features/Contributions/Repository/ContributionRepository.swift',27,'all(from:to:) → GET logs/heatmap and goal(_:from:to:) → GET logs/goalmap?gid=…, with start_date and end_date as query items. Nothing calls it yet.'],
+['GoalRepo','GoalRepo','data','goals','Repositories','Features/Goals/Repository/Repository.swift',10,'An empty class GoalRepo { }. Just started. AGENTS.md wants repositories to be stateless structs named after the feature (GoalRepository).','bad'],
+['UserModels','User models','data','user','Models','Features/User/Models/',62,'User (no longer Identifiable), AuthResponse (User + accessToken from one JSON object), UserRules (3–50 / 8+), and UserStats (goals and tasks completed, new).'],
+['Goal','GoalSummary','data','goals','Models','Features/Goals/Models/Goal.swift',25,'A goal as Today shows it: title, shortName, done/total, due, projectedFinish, progress, isOnPace. Its id is a UUID; the per-day activity it used to carry is gone (that\'s contributions now).'],
+['FocusTask','FocusTask','data','tasks','Models','Features/Tasks/Models/FocusTask.swift',14,'A task picked for today: title, goal name, due date.'],
+['ContributionModels','Contribution models','data','contributions','Models','Features/Contributions/Models/',36,'ContributionDay (date + count, Decodable, matches the backend\'s DateMap) and ContributionMap (startDate, endDate, heatmap: [ContributionDay], gid), the reply from both /logs map endpoints.'],
 ['InboxItem','InboxItem','data','inbox','Models','Features/Inbox/Models/InboxItem.swift',16,'A suggested task: title, detail, due date, goal short name.'],
-['ProfileStats','ProfileStats','data','profile','Models','Features/Profile/Models/ProfileStats.swift',11,'Goals completed and tasks completed.'],
-['iOS','iOS storage & permissions','data','profile','Device','UserDefaults · Application Support · UNUserNotificationCenter',0,'Not your code: the system services Profile uses. Photos go to files, the notifications switch to UserDefaults, and permission comes from UNUserNotificationCenter.',1],
+['iOS','iOS notifications','data','user','Device','UNUserNotificationCenter',0,'Not your code: the permission prompt UserPreferencesStore asks for. Nothing is written to disk or UserDefaults any more.','ext'],
 
-['APIClient','APIClient','core','core','Networking','Core/Networking/APIClient.swift',64,'The only HTTP code in the app. Builds a URLRequest, adds Content-Type and (if tokenProvider returns one) Authorization: Bearer, encodes the body, awaits URLSession, and decodes the answer. Any failure leaves as an APIError, so stores handle one error type. HTTPMethod.swift is its enum of GET/POST/PUT/DELETE.'],
-['APICoding','APICoding','core','core','Networking','Core/Networking/APICoding.swift',57,'Shared JSON settings: snake_case ⇄ camelCase keys, and a date parser that copes with FastAPI\'s microseconds and missing time zones.'],
-['APIErrorBody','APIErrorBody','core','core','Networking','Core/Networking/APIErrorBody.swift',36,'Reads an error response. Dacite\'s own {"error":{"code":…}} becomes .server(code); FastAPI\'s 422 {"detail":[…]} becomes .validation; anything else becomes .server with code .unknown.'],
-['TokenStore','TokenStore','core','core','Auth','Core/Auth/TokenStore.swift',17,'Holds the access token in memory for this run only. Nothing on disk, which is why every launch starts signed out.'],
-['Config','Config','core','core','Auth','Core/Config.swift',34,'Finds API_BASE_URL: Info.plist first, then the bundled copy of Secrets.xcconfig. Crashes with a clear message if neither has it.'],
-['APIError','APIError + ErrorCode','core','core','Errors','Core/Errors/APIError.swift, ErrorCode.swift, ErrorContext.swift',79,'APIError: server(status, code, message), validation(fields), transport(URLError), invalidResponse. ErrorCode: the backend\'s code strings as an enum. ErrorContext: what you were doing (signIn, signUp, updateProfile, general), because 401 means different things.'],
-['ErrorMessages','ErrorMessages','core','core','Errors','Core/Errors/ErrorMessages.swift',98,'The only place that words errors. text(for:in:) switches on the error and the context: 401 on sign-in is "wrong password", anywhere else "session expired". Also holds a few fixed messages (photo unreadable, notifications denied).'],
-['FilterChips','FilterChips','core','core','Components','Core/Components/FilterChips.swift',48,'A generic row of glass chips with one selected. Used by the heat map and the inbox goal tabs, so it lives in Core.'],
-['HeatCell','HeatCell','core','core','Components','Core/Components/HeatCell.swift',32,'One heat-map square, shaded by level 0–4.'],
-['MessageLabel','MessageLabel','core','core','Components','Core/Components/MessageLabel.swift',26,'One line under a form: red error with an icon, or grey hint.'],
-['PlaceholderScreen','PlaceholderScreen','core','core','Components','Core/Components/PlaceholderScreen.swift',21,'"This screen isn\'t built yet." Every unbuilt destination points here.'],
-['PrimaryButtonStyle','PrimaryButtonStyle','core','core','Components','Core/Components/PrimaryButtonStyle.swift',26,'The big accent button on the sign-in page (.buttonStyle(.primary)).'],
-['SectionHeader','SectionHeader','core','core','Components','Core/Components/SectionHeader.swift',24,'Bold section title aligned with the card edge. Used on Today.'],
-['DueDateText','DueDateText','core','core','Formatting','Core/Formatting/DueDateText.swift',25,'"Due today", "2 days overdue", "Due Tue, Dec 22", and isOverdue().'],
-['DateDays','Date+Days','core','core','Extensions','Core/Extensions/Date+Days.swift',14,'Date.daysFromToday(n), used to build sample dates.'],
-['DataThumb','Data+Thumbnail','core','core','Extensions','Core/Extensions/Data+Thumbnail.swift',29,'Shrinks image data to a JPEG no longer than N pixels on its longest side.'],
-['Theme','Theme + View+Dacite','core','core','Design','Core/Design/Theme.swift, View+Dacite.swift',59,'All colours (black base, #5E6AD2 accent) and the shared list modifiers daciteListStyle() and daciteRows(). Used by nearly every view, so its lines aren\'t drawn.'],
-['Backend','FastAPI backend','core','core','Outside the app','../Dacite at 127.0.0.1:8000',0,'Your Python server with Postgres. Only the /users endpoints are wired up; goals, tasks and logs aren\'t called yet.',1],
-].map(([id,name,layer,feat,grp,file,lines,desc,ext])=>({id,name,layer,feat,grp,file,lines,desc,ext:!!ext}));
+['APIClient','APIClient','core','core','Networking','Core/Networking/APIClient.swift',67,'The only HTTP code. One instance now serves every feature. send(path, query:) is new: query items become ?name=value. Adds Bearer from tokenProvider, encodes, awaits URLSession, decodes; every failure leaves as an APIError.'],
+['APICoding','APICoding','core','core','Networking','Core/Networking/APICoding.swift',68,'snake_case ⇄ camelCase, and a date parser that now also reads plain days ("2026-12-19") as the start of that day, for the heat map.'],
+['APIErrorBody','APIErrorBody','core','core','Networking','Core/Networking/APIErrorBody.swift',36,'Turns an error response into .server(code), .validation(fields) or .server(.unknown).'],
+['TokenStore','TokenStore','core','core','Auth','Core/Auth/TokenStore.swift',17,'The access token, in memory for this run only.'],
+['Config','Config','core','core','Auth','Core/Config.swift',34,'Finds API_BASE_URL in Info.plist or the bundled Secrets.xcconfig.'],
+['APIError','APIError + ErrorCode','core','core','Errors','Core/Errors/APIError.swift, ErrorCode.swift, ErrorContext.swift',79,'APIError (server, validation, transport, invalidResponse), ErrorCode (the backend\'s code strings), ErrorContext (what you were doing).'],
+['ErrorMessages','ErrorMessages','core','core','Errors','Core/Errors/ErrorMessages.swift',98,'The only place that words errors: text(for:in:) plus a few fixed messages.'],
+['EmptyRow','EmptyRow','core','core','Components','Core/Components/EmptyRow.swift',37,'New. "You don\'t have any goals yet." with an icon and optional hint. Today uses it for empty Goals and Focus.'],
+['FilterChips','FilterChips','core','core','Components','Core/Components/FilterChips.swift',48,'Generic row of glass chips, one selected. Heat map and inbox both use it.'],
+['HeatCell','HeatCell','core','core','Components','Core/Components/HeatCell.swift',32,'One heat-map square, shaded 0–4.'],
+['MessageLabel','MessageLabel','core','core','Components','Core/Components/MessageLabel.swift',26,'Red error or grey hint under a form.'],
+['PlaceholderScreen','PlaceholderScreen','core','core','Components','Core/Components/PlaceholderScreen.swift',21,'"This screen isn\'t built yet."'],
+['PrimaryButtonStyle','PrimaryButtonStyle','core','core','Components','Core/Components/PrimaryButtonStyle.swift',26,'The big accent button on the sign-in page.'],
+['SectionHeader','SectionHeader','core','core','Components','Core/Components/SectionHeader.swift',24,'Bold section title aligned with the card edge.'],
+['DueDateText','DueDateText','core','core','Formatting','Core/Formatting/DueDateText.swift',25,'"Due today", "2 days overdue"… and isOverdue().'],
+['DateDays','Date+Days','core','core','Extensions','Core/Extensions/Date+Days.swift',14,'Date.daysFromToday(n). Only the sample data used it, so nothing calls it now.'],
+['DataThumb','Data+Thumbnail','core','core','Extensions','Core/Extensions/Data+Thumbnail.swift',29,'Shrinks image data to a JPEG of at most N pixels.'],
+['Theme','Theme + View+Dacite','core','core','Design','Core/Design/Theme.swift, View+Dacite.swift',59,'Colours and the shared list modifiers. Used by nearly every view, so its lines aren\'t drawn.'],
+['Backend','FastAPI backend','core','core','Outside the app','../Dacite at 127.0.0.1:8000',0,'Your Python server. /users is wired and working; /logs/heatmap and /logs/goalmap have a repository but aren\'t called yet; goals and tasks aren\'t wired.','ext'],
+].map(([id,name,layer,feat,grp,file,lines,desc,flag])=>({id,name,layer,feat,grp,file,lines,desc,ext:flag==='ext',bad:flag==='bad'}));
 const byId=Object.fromEntries(N.map(n=>[n.id,n]));
 
 // from>to:label
 const E=`MyApp>AppRouter:creates
-MyApp>UserStore:creates
-MyApp>TodayStore:creates with sample goals
-MyApp>ContributionStore:creates with sample goals
-MyApp>ProfileStore:creates with sample goals
-MyApp>InboxStore:creates with sample items
+MyApp>UserStore:creates with UserRepository
+MyApp>GoalStore:calls GoalStore(goals: []), which no longer exists
+MyApp>TaskStore:creates empty
+MyApp>ContributionStore:creates with ContributionRepository
+MyApp>UserPreferencesStore:creates
+MyApp>InboxStore:creates empty
+MyApp>ReviewStore:creates
 MyApp>TokenStore:creates
-MyApp>APIClient:creates with base URL + token closure
+MyApp>APIClient:creates one, shared by every feature
 MyApp>UserRepository:creates
+MyApp>ContributionRepository:creates
 MyApp>Config:reads apiBaseURL
-MyApp>TodaySampleData:reads goals, focus
-MyApp>InboxSampleData:reads items
 MyApp>RootView:shows
 RootView>UserStore:reads user
-RootView>ProfileStore:userChanged(from:to:)
+RootView>UserPreferencesStore:userChanged(from:to:)
 RootView>AuthView:shows when signed out
 RootView>MainTabView:shows when signed in
 MainTabView>AppRouter:binds selected tab
 MainTabView>InboxStore:badge = visible.count
 MainTabView>TodayView:Today tab
 MainTabView>InboxView:Inbox tab
+MainTabView>ReviewView:Review tab
 MainTabView>ProfileView:Profile tab
-MainTabView>PlaceholderScreen:Review tab
-AuthView>AuthForm:owns as @State, binds fields
-AuthView>UserStore:submit(form), authError, isAuthenticating
-AuthView>MessageLabel:error / hint
-AuthView>PrimaryButtonStyle:submit button
-TodayView>TodayStore:goals, focus, focusRemaining
+TodayView>GoalStore:goals
+TodayView>TaskStore:focus, focusRemaining
 TodayView>InboxStore:isFull
-TodayView>ContributionCard:section
+TodayView>ContributionCard:passes goals for the chips
 TodayView>ContributionLegend:section footer
 TodayView>GoalRow:one per goal
 TodayView>FocusRow:one per task
 TodayView>InboxFullRow:when inbox is full
+TodayView>EmptyRow:no goals / no tasks
 TodayView>SectionHeader:section titles
 TodayView>PlaceholderScreen:goal, task, Queue
-ContributionCard>ContributionStore:filters, weeks, $filter
+AuthView>AuthForm:owns as @State, binds fields
+AuthView>UserStore:submit(form), authError
+AuthView>MessageLabel:error / hint
+AuthView>PrimaryButtonStyle:submit button
+ProfileView>UserStore:user, signOut()
+ProfileView>UserHeader:top
+ProfileView>UserStatsRow:stats
+ProfileView>SettingsSection:settings
+ProfileView>ChangeUsernameView:navigation link
+ProfileView>ChangePasswordView:navigation link
+UserHeader>UserPreferencesStore:photo, setPhoto, removePhoto, photoError
+UserHeader>UserPhoto:photo + closures
+UserHeader>MessageLabel:photo error
+UserStatsRow>UserStore:stats
+UserStatsRow>StatTile:two tiles
+SettingsSection>UserPreferencesStore:notificationsEnabled, setNotifications
+SettingsSection>PlaceholderScreen:MCP Connections
+SettingsSection>MessageLabel:permission error
+ChangeUsernameView>UserStore:canRename, rename(to:)
+ChangeUsernameView>UserModels:UserRules for the hint
+ChangeUsernameView>MessageLabel:error / hint
+ChangePasswordView>UserStore:changePassword(form)
+ChangePasswordView>PasswordForm:owns as @State
+ChangePasswordView>MessageLabel:error / hint
+GoalRow>Goal:shows a GoalSummary
+FocusRow>TaskStore:isDone, isOverdue, toggle
+FocusRow>DueDateText:due wording
+ContributionCard>ContributionStore:$goalFilter, load(), errorMessage
+ContributionCard>Goal:chip titles from shortName
 ContributionCard>FilterChips:goal chips
-ContributionCard>ContributionGrid:passes weeks
+ContributionCard>ContributionGrid:shows
+ContributionCard>MessageLabel:load error
+ContributionGrid>ContributionStore:weeks, level, isToday, isFuture
 ContributionGrid>HeatCell:7 per week
 ContributionLegend>HeatCell:levels 0–4
-GoalRow>TodayStore:reads, unused since your edit
-GoalRow>TodayModels:shows a GoalSummary
-FocusRow>TodayStore:isDone, isOverdue, toggle
-FocusRow>DueDateText:due wording
-InboxFullRow>InboxStore:visible.count
-InboxFullRow>AppRouter:tab = .inbox
 InboxView>InboxStore:shown, clashCount, accept, dismiss, $searchText, $goalFilter
 InboxView>InboxRow:one per suggestion
 InboxView>GoalTabs:list header
@@ -302,49 +331,30 @@ InboxView>PlaceholderScreen:suggestion detail
 GoalTabs>FilterChips:wraps
 InboxRow>InfoTile:due, goal, clash
 InboxRow>DueDateText:due wording
-ProfileView>UserStore:user, signOut()
-ProfileView>ProfileStore:stats
-ProfileView>ProfileHeader:top
-ProfileView>StatTile:two stats
-ProfileView>ProfileSettingsSection:settings
-ProfileView>ChangeUsernameView:navigation link
-ProfileView>ChangePasswordView:navigation link
-ProfileHeader>ProfileStore:photo, setPhoto, removePhoto, photoError
-ProfileHeader>ProfileAvatar:photo + closures
-ProfileHeader>MessageLabel:photo error
-ProfileSettingsSection>ProfileStore:notificationsEnabled, setNotifications
-ProfileSettingsSection>PlaceholderScreen:MCP Connections
-ProfileSettingsSection>MessageLabel:permission error
-ChangeUsernameView>UserStore:canRename, rename(to:), saveError
-ChangeUsernameView>UserModels:UserRules for the hint
-ChangeUsernameView>MessageLabel:error / hint
-ChangePasswordView>UserStore:canChangePassword, changePassword(form)
-ChangePasswordView>PasswordForm:owns as @State
-ChangePasswordView>MessageLabel:error / hint
+InboxFullRow>InboxStore:visible.count
+InboxFullRow>AppRouter:tab = .inbox
+ReviewView>ReviewStore:period for the subtitle
 UserStore>UserRepository:signIn, signUp, update
 UserStore>TokenStore:save(token), clear()
 UserStore>ErrorMessages:words every failure
-UserStore>UserModels:holds User, checks UserRules
-UserStore>APIError:catches, checks isUnauthorized
+UserStore>UserModels:holds User, UserStats
+UserStore>APIError:checks isUnauthorized
 AuthForm>UserModels:UserRules limits
 PasswordForm>UserModels:UserRules limits
-TodayStore>TodayModels:holds goals, focus
-TodayStore>DueDateText:isOverdue
-ContributionStore>TodayModels:reads goals, builds days
+UserPreferencesStore>DataThumb:shrinks to 600 px
+UserPreferencesStore>ErrorMessages:photo, notification text
+UserPreferencesStore>iOS:permission prompt
+GoalStore>Goal:holds goals
+TaskStore>FocusTask:holds focus
+TaskStore>DueDateText:isOverdue
+ContributionStore>ContributionRepository:all / goal (load() is a TODO)
+ContributionStore>ContributionModels:holds days, builds weeks
+ContributionStore>Goal:goalFilter is a GoalSummary.ID
 InboxStore>InboxItem:holds pending queue
-ProfileStore>ProfilePhotoRepository:load, save, delete, move
-ProfileStore>DataThumb:shrinks to 600 px
-ProfileStore>ErrorMessages:photo, notification text
-ProfileStore>iOS:UserDefaults, permission prompt
-ProfileStore>TodayModels:reads goals for stats
-ProfileStore>ProfileStats:builds
-ProfilePhotoRepository>iOS:JPEG files
 UserRepository>APIClient:send(...)
 UserRepository>UserModels:decodes AuthResponse, User
-TodaySampleData>TodayModels:makes
-TodaySampleData>DateDays:dates
-InboxSampleData>InboxItem:makes
-InboxSampleData>DateDays:dates
+ContributionRepository>APIClient:send(path, query:)
+ContributionRepository>ContributionModels:decodes ContributionMap
 APIClient>TokenStore:asks for token every request
 APIClient>APICoding:encode / decode JSON
 APIClient>APIErrorBody:reads non-2xx bodies
@@ -354,88 +364,94 @@ APIErrorBody>APIError:builds
 ErrorMessages>APIError:switches on`.split('\n').map(s=>{const[a,r]=s.split('>');const i=r.indexOf(':');return{from:a,to:r.slice(0,i),label:r.slice(i+1)}});
 
 const T=[
-{id:'signin',name:'Sign in',note:'<b>Why the screen changes by itself:</b> nothing tells RootView to switch. UserStore is <code>@Observable</code>, RootView read <code>userStore.user</code> in its body, so when step 11 sets it SwiftUI re-runs RootView\'s body and it now picks MainTabView.',
-s:[['AuthView','Your typing goes straight into the AuthForm it owns: TextField is bound to $form.username.'],
-['AuthForm','canSubmit decides if the button is enabled; validationHint is the grey hint.'],
-['AuthView','The button runs Task { await store.submit(form) }. A Task is needed because a button action can\'t await.'],
-['UserStore','submit() checks canSubmit, picks sign-in or sign-up, sets isAuthenticating so the button shows a spinner.'],
-['UserRepository','signIn(username:password:) asks for the path users / get / {username} / {password}.'],
-['APIClient','Builds the URL (each segment percent-encoded), adds headers, awaits URLSession.'],
+{id:'signin',name:'Sign in',note:'<b>Why the screen changes by itself:</b> UserStore is <code>@Observable</code> and RootView read <code>userStore.user</code>, so setting it re-runs RootView\'s body. <b>Heads up:</b> the sign-in branch of <code>submit()</code> ends in an unfinished <code>try await</code> line right now, so this path won\'t build until that\'s finished.',
+s:[['AuthView','Your typing goes straight into the AuthForm it owns.'],
+['AuthForm','canSubmit enables the button; validationHint is the grey hint.'],
+['AuthView','The button runs Task { await store.submit(form) }.'],
+['UserStore','submit() checks canSubmit, picks sign-in or sign-up, sets isAuthenticating.'],
+['UserRepository','signIn asks for users / get / {username} / {password}.'],
+['APIClient','Builds the URL, adds headers, awaits URLSession.'],
 ['Backend','GET /users/get/… answers with UserAuth JSON.'],
-['APICoding','The decoder turns access_token into accessToken and parses the Python dates.'],
-['UserModels','AuthResponse splits that one object into a User and the token.'],
-['TokenStore','UserStore saves the token in memory. Every later request reads it from here.'],
-['UserStore','user = response.user. This is the line that signs you in.'],
-['RootView','Sees user is no longer nil and fades to MainTabView. Its onChange fires with the new username.'],
-['ProfileStore','userChanged loads that username\'s photo from disk.']]},
-{id:'fail',name:'A request fails',note:'<b>Why the layers stay clean:</b> the client only ever throws <code>APIError</code> (facts), the store only catches and asks <code>ErrorMessages</code> for words, and the view just shows a <code>String?</code>. Change any message in one file and every screen follows.',
-s:[['APIClient','No answer: the URLError becomes APIError.transport. A 4xx/5xx answer goes to APIErrorBody.'],
-['APIErrorBody','Tries Dacite\'s {"error":{"code":…}} first, then FastAPI\'s {"detail":[…]}, then plain text.'],
-['APIError','The result is raw facts: status 401, code .unauthorized, the server\'s message.'],
+['APICoding','The decoder turns access_token into accessToken and parses dates.'],
+['UserModels','AuthResponse splits the JSON into a User and the token.'],
+['TokenStore','UserStore saves the token. Every later request, for any feature, reads it here.'],
+['UserStore','user = response.user. This line signs you in.'],
+['RootView','Sees a user and fades to MainTabView; onChange fires with the username.'],
+['UserPreferencesStore','userChanged records the username. No photo to load: nothing is saved between runs now.']]},
+{id:'heatmap',name:'Load the heat map',note:'<b>Half built:</b> steps 1, 2 and 9–11 exist. Steps 3–8 are the plan in <code>ContributionStore.load()</code>\'s TODO(Adit); the repository, client and models for them are already written. One catch: <code>goal(_:)</code> wants the backend\'s Int goal id, but <code>GoalSummary.id</code> is a UUID.',
+s:[['ContributionCard','.task(id: store.goalFilter) runs when the card appears and again on every chip change.'],
+['ContributionStore','load() is called. Today it\'s an empty stub, so days stays empty.'],
+['ContributionRepository','Planned: all(from:to:) for All, goal(_:from:to:) for one goal.'],
+['APIClient','send("logs/heatmap", query:) adds ?start_date=…&end_date=… (and gid).'],
+['Backend','GET /logs/heatmap answers with one entry per day.'],
+['APICoding','Reads "2026-12-19" style dates as the start of that day.'],
+['ContributionModels','ContributionMap.heatmap is the list of ContributionDays.'],
+['ContributionStore','Planned: days = map.heatmap, or errorMessage on failure (401 → sign out).'],
+['ContributionStore','weeks lays days into 20 Sunday-first columns; missing days count 0.'],
+['ContributionGrid','Draws each day, asking the store for level, isToday, isFuture.'],
+['HeatCell','Level 0–4 becomes an accent opacity.']]},
+{id:'fail',name:'A request fails',note:'<b>Why the layers stay clean:</b> the client only ever throws <code>APIError</code>, the store asks <code>ErrorMessages</code> for words, and the view shows a <code>String?</code>.',
+s:[['APIClient','No answer: APIError.transport. A 4xx/5xx answer goes to APIErrorBody.'],
+['APIErrorBody','Tries {"error":{"code":…}}, then FastAPI\'s {"detail":[…]}, then plain text.'],
+['APIError','Raw facts: status 401, code .unauthorized, the server\'s message.'],
 ['UserStore','The catch block calls ErrorMessages.text(for: error, in: .signIn).'],
-['ErrorMessages','(.unauthorized, .signIn) → "That password isn\'t right." The same code anywhere else → "Your session expired", and the store signs you out.'],
-['UserStore','Stores the sentence in authError.'],
-['AuthView','Reads store.authError and shows it in a red MessageLabel.'],
-['MessageLabel','Red text with an exclamation icon.']]},
-{id:'rename',name:'Rename',note:'<b>Optimistic update:</b> UserStore changes the name on screen before the server answers, keeps a copy of the old user, and puts it back if the request fails. A 401 here means the token expired, so it signs you out instead.',
-s:[['ChangeUsernameView','The draft is view-only @State. Save is enabled only if store.canRename(to: draft).'],
-['UserStore','rename(to:) sets the new username on user right away and isSaving = true.'],
-['UserRepository','update(username:) sends PUT users/update with {"username": …}.'],
-['APIClient','tokenProvider() returns the token from TokenStore → Authorization: Bearer ….'],
+['ErrorMessages','(.unauthorized, .signIn) → "That password isn\'t right." Elsewhere → "Your session expired", and the store signs you out.'],
+['AuthView','Shows store.authError in a red MessageLabel.']]},
+{id:'rename',name:'Rename',note:'<b>Optimistic update:</b> the new name shows before the server answers; the old user is put back if it fails. The photo no longer needs moving because it isn\'t stored under the username any more.',
+s:[['ChangeUsernameView','Draft is view-only @State. Save is enabled only if store.canRename(to: draft).'],
+['UserStore','rename(to:) sets the new username right away, isSaving = true.'],
+['UserRepository','update(username:) sends PUT users/update.'],
+['APIClient','Adds Authorization: Bearer from TokenStore.'],
 ['Backend','Answers with the updated UserPublic.'],
-['UserStore','Keeps the server\'s User. On error: puts the old user back and sets saveError. On 401: signOut(reason:).'],
-['RootView','onChange(of: username) fires with old and new names.'],
-['ProfileStore','userChanged(from:to:) sees a rename and moves the photo.'],
-['ProfilePhotoRepository','Copies old.jpg to new.jpg and deletes the old one.'],
+['UserStore','Keeps the server\'s User. On error: rolls back. On 401: signOut(reason:).'],
+['RootView','onChange(of: username) fires.'],
+['UserPreferencesStore','userChanged just records the new name.'],
 ['ChangeUsernameView','rename returned true, so it calls dismiss().']]},
-{id:'focus',name:'Check off a task',note:'<b>Nothing is sent anywhere:</b> completions live in a Set on TodayStore and vanish on relaunch, because there\'s no tasks endpoint yet.',
+{id:'focus',name:'Check off a task',note:'<b>Nothing is sent anywhere,</b> and TaskStore starts empty now, so until tasks are wired Focus shows an EmptyRow instead.',
 s:[['FocusRow','Tapping the circle runs withAnimation { store.toggle(task) }.'],
-['TodayStore','Adds the task\'s id to completed. focusRemaining goes down by one.'],
-['FocusRow','Re-renders: filled tick, strikethrough title, "Done" instead of the date.'],
+['TaskStore','Adds the id to completed; focusRemaining drops.'],
+['FocusRow','Re-renders: filled tick, strikethrough, "Done".'],
 ['TodayView','.sensoryFeedback(.success) sees focusRemaining shrink and plays the haptic.']]},
-{id:'accept',name:'Accept suggestions',note:'<b>Which part is view state:</b> which rows are checked is UI-only, so it\'s <code>@State</code> in InboxView. What\'s in the inbox is data, so it\'s in InboxStore. Accept is the moment one hands to the other.',
+{id:'accept',name:'Accept suggestions',note:'<b>View state vs store state:</b> which rows are checked is <code>@State</code> in InboxView; what\'s in the inbox is InboxStore\'s. InboxStore starts empty now, so this only runs once something calls <code>receive()</code>.',
 s:[['InboxView','Select turns on edit mode; checked rows go into @State selection.'],
-['InboxView','Accept runs act(inbox.accept), passing the selected ids.'],
-['InboxStore','Removes those ids from pending. visible is the first 10, so queued items slide up.'],
+['InboxView','Accept runs act(inbox.accept).'],
+['InboxStore','Removes those ids; queued items slide up into the first 10.'],
 ['MainTabView','The badge reads visible.count, so it updates.'],
-['TodayView','isFull is checked again; if under 10, the shortcut row disappears.']]},
-{id:'chip',name:'Pick a heat-map chip',note:'<b>@Bindable at work:</b> ContributionCard gets the store from the environment, which gives a plain reference. <code>@Bindable var store = store</code> lets it write <code>$store.filter</code>, a binding FilterChips can set.',
-s:[['FilterChips','Tapping a chip sets its selection binding.'],
-['ContributionCard','That binding is $store.filter.'],
-['ContributionStore','filter changes, so weeks recomputes: merged activity for All, or one goal\'s.'],
-['ContributionGrid','Gets the new weeks and redraws 20 × 7 cells.'],
-['HeatCell','Each level 0–4 becomes an accent opacity.']]},
+['TodayView','isFull is checked again; the shortcut hides under 10.']]},
 ];
 
 const C=[
 ['@Observable','Marks a class SwiftUI can watch. While a view\'s body runs, SwiftUI notes which properties it read; when one changes, only those views redraw. Every store uses it.'],
-['.environment / @Environment','MyApp puts each store into the environment once. Any view below pulls it out by type with @Environment(UserStore.self). That\'s why no view takes a store in its initializer.'],
-['@State','Storage owned by a view. In MyApp it keeps the stores alive for the app\'s whole life. Inside views it holds UI-only things: AuthForm, the inbox selection, the username draft.'],
-['@Bindable','Turns an observable object into bindings, so a control can write into it: $store.filter, $inbox.searchText, $router.tab. Needed for stores that came from the environment.'],
-['async / await + Task','Network calls are async. A button can\'t wait, so views wrap calls in Task { await store.submit(form) }. Views don\'t catch anything: stores return a Bool or set an error string.'],
-['@MainActor','Every store runs on the main thread, so after an await, setting user or authError is safe to show right away.'],
-['private(set)','UserStore.user can be read anywhere but only changed inside UserStore. That\'s how the code makes sure views display but never decide.'],
+['.environment / @Environment','MyApp puts each store into the environment once. Any view below pulls it out by type with @Environment(TaskStore.self). That\'s why no view takes a store in its initializer.'],
+['@State','Storage owned by a view. In MyApp it keeps the stores alive for the app\'s whole life (set from init() via _userStore = State(initialValue:)). Inside views it holds UI-only things.'],
+['@Bindable','Turns an observable object into bindings, so a control can write into it: $store.goalFilter, $inbox.searchText, $router.tab.'],
+['.task(id:)','Runs async work when a view appears and again whenever the id changes, cancelling the old run. ContributionCard uses it to reload when you pick a chip.'],
+['async / await + Task','Network calls are async. A button can\'t wait, so views wrap calls in Task { await store.submit(form) }. Stores return a Bool or set an error string.'],
+['private(set)','A store\'s data can be read anywhere but only changed inside the store. That\'s how the code makes sure views display but never decide.'],
 ];
 
 const S=[
-['Sign in / create account','POST users/create, GET users/get','live','Live'],
+['Sign in / create account','users/create, users/get, but submit() is mid-edit','live','Live'],
 ['Rename, change password','PUT users/update with the token','live','Live'],
-['Profile photo','JPEG in Application Support','dev','This device'],
-['Notifications switch','Permission only, nothing scheduled','dev','This device'],
-['Today: heat map, goals, focus','TodaySampleData','sample','Sample'],
-['Inbox suggestions','InboxSampleData; accept and dismiss are local','sample','Sample'],
-['Profile stats','Computed from sample goals','sample','Sample'],
-['Review, Queue, goal and task detail, MCP','PlaceholderScreen','none','Not built'],
+['Heat map','Repository + models ready; load() is a TODO','sample','Stub'],
+['Goals','GoalStore and GoalRepo just started','none','Empty'],
+['Focus tasks','TaskStore starts empty, local only','none','Empty'],
+['Inbox suggestions','InboxStore starts empty, local only','none','Empty'],
+['Photo and notifications','Kept in memory until sign-out or relaunch','dev','This run'],
+['Profile stats','UserStore.stats is zeros (TODO)','sample','Stub'],
+['Review','Title and week only; period is a TODO','sample','Stub'],
+['Queue, goal / task detail, MCP','PlaceholderScreen','none','Not built'],
 ];
 
 const G=[
-['Inbox search and goal tabs do nothing','InboxStore.shown is still a TODO(Adit) stub that returns visible unfiltered. The search bar and chips write into the store, but nothing reads them.'],
-['"Untouched for N days" is gone','Your uncommitted GoalRow edit removed the warning. TodayStore.staleDays() still exists with nothing calling it, GoalRow still pulls TodayStore from the environment without using it, and SPEC.md still describes the warning.'],
-['"Inbox is full" no longer says how many are queued','Your uncommitted InboxFullRow edit dropped the "· N waiting" part, and InboxStore has no queue count anymore. SPEC.md still says the row shows it.'],
-['Three stores, three copies of the goals','MyApp hands TodaySampleData.goals separately to TodayStore, ContributionStore and ProfileStore. Fine for sample data; once goals come from the server, one shared source is needed or they\'ll drift apart.'],
-['Accepting a suggestion doesn\'t create a task','accept() only removes items. It doesn\'t add them to Focus, and checking off a focus task isn\'t saved. Both wait on the tasks endpoints.'],
-['The password travels in the URL','Sign-in is GET /users/get/{username}/{password}, so passwords end up in server and proxy logs. That\'s the backend\'s design; a POST body would avoid it.'],
-['Leftover Xcode template','Dacite-UI/ContentView.swift is the "Hello, world!" file Xcode made. Nothing uses it.'],
+['The app doesn\'t build right now','GoalStore.init stops at "let res =", UserStore.submit has a dangling "try await", and MyApp still calls GoalStore(goals: []), which no longer exists. Looks like work in progress.'],
+['GoalRepo doesn\'t follow the repository pattern yet','Features/Goals/Repository/Repository.swift is an empty class GoalRepo. AGENTS.md wants a stateless struct, one method per endpoint, named after the feature (GoalRepository.swift).'],
+['The heat map never loads','ContributionStore.load() is still a TODO(Adit) stub. Also, goal(_:) needs the backend\'s Int goal id, but GoalSummary.id is a UUID, so goals will need their server id.'],
+['Goals aren\'t ranked any more','TodayStore did least-worked-first ordering; it went away in the split and GoalStore has no ordering. SPEC.md still says Goals are least worked first.'],
+['Inbox search and goal tabs do nothing','InboxStore.shown is still a TODO(Adit) stub that returns visible unfiltered.'],
+['"Inbox is full" doesn\'t say how many are queued','SPEC.md says it does; InboxFullRow shows only the visible count.'],
+['The password travels in the URL','Sign-in is GET /users/get/{username}/{password}, so passwords end up in server logs. That\'s the backend\'s design.'],
+['Leftovers','Date+Days.swift is unused now that sample data is gone. Dacite-UI/ContentView.swift is still Xcode\'s "Hello, world!" template.'],
 ];
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -448,7 +464,7 @@ map.insertAdjacentHTML('beforeend',Object.keys(L).map(k=>{
   let last=null;
   const items=N.filter(n=>n.layer===k).map(n=>{
     const g=n.grp&&n.grp!==last?`<div class="grp">${esc(n.grp)}</div>`:'';last=n.grp;
-    return g+`<button class="node${n.ext?' ext':''}" id="n-${n.id}" data-id="${n.id}" style="--c:${col(n)}">${esc(n.name)}</button>`}).join('');
+    return g+`<button class="node${n.ext?' ext':''}${n.bad?' bad':''}" id="n-${n.id}" data-id="${n.id}" style="--c:${col(n)}">${esc(n.name)}</button>`}).join('');
   return `<div class="col"><div class="colh" style="color:${L[k].c}">${L[k].n}<small>${L[k].d}</small></div>${items}</div>`}).join(''));
 
 const paths=document.getElementById('paths');
@@ -483,7 +499,7 @@ function mark(){
 function showNode(id){
   sel=id;trace=null;const n=byId[id];
   const out=E.filter(e=>e.from===id),inn=E.filter(e=>e.to===id);
-  panel.innerHTML=`<div class="meta" style="color:${col(n)}">${L[n.layer].n}${n.feat!=='app'&&n.feat!=='core'?' · '+F[n.feat]:''}${n.lines?' · '+n.lines+' lines':''}</div>
+  panel.innerHTML=`<div class="meta" style="color:${col(n)}">${L[n.layer].n}${n.feat!=='app'&&n.feat!=='core'?' · '+F[n.feat]:''}${n.lines?' · '+n.lines+' lines':''}${n.bad?' · <span style="color:var(--bad)">doesn\'t compile</span>':''}</div>
   <h3>${esc(n.name)}</h3><div class="meta"><code>${esc(n.file)}</code></div><p>${esc(n.desc)}</p>
   ${out.length?`<h4>Uses</h4><ul>${out.map(e=>`<li>${link(e.to)}<span>${esc(e.label)}</span></li>`).join('')}</ul>`:''}
   ${inn.length?`<h4>Used by</h4><ul>${inn.map(e=>`<li>${link(e.from)}<span>${esc(e.label)}</span></li>`).join('')}</ul>`:''}`;

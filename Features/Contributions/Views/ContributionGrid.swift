@@ -10,21 +10,18 @@ import SwiftUI
 
 struct ContributionGrid: View {
     @Environment(ContributionStore.self) private var store
+    let days: [ContributionDay]
 
     @State private var width: CGFloat = 0
     private let gap: CGFloat = 3
 
     var body: some View {
-        let weeks = store.weeks
-        let cell = cellSize(columns: weeks.count)
-        HStack(spacing: gap) {
-            ForEach(weeks.indices, id: \.self) { column in
-                VStack(spacing: gap) {
-                    ForEach(weeks[column]) { day in
-                        HeatCell(level: store.level(day), size: cell, isHighlighted: store.isToday(day))
-                            .opacity(store.isFuture(day) ? 0.35 : 1)
-                    }
-                }
+        let cell = cellSize(columns: ContributionStore.weeksShown)
+        // Seven rows, filled top to bottom, so each column is one week.
+        LazyHGrid(rows: Array(repeating: GridItem(.fixed(cell), spacing: gap), count: 7), spacing: gap) {
+            ForEach(days) { day in
+                HeatCell(level: store.level(day), size: cell, isHighlighted: store.isToday(day))
+                    .opacity(store.isFuture(day) ? 0.35 : 1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

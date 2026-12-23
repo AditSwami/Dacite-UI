@@ -2,34 +2,37 @@
 //  GoalRow.swift
 //  Dacite-UI
 //
-//  One goal: progress, deadline and pace, and a small red warning when it's been left untouched.
+//  One goal: progress, deadline and pace. The goal is what the backend sent; its counts and pace
+//  come from GoalStore.
 //
 
 import SwiftUI
 
 struct GoalRow: View {
-    let goal: GoalSummary
+    @Environment(GoalStore.self) private var store
+    let goal: Goal
 
     var body: some View {
+        let isOnPace = store.isOnPace(goal)
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(goal.title).font(.headline)
                 Spacer()
-                Text("\(goal.done)/\(goal.total)")
+                Text("\(store.done(goal))/\(store.total(goal))")
                     .font(.subheadline).monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
             }
             // Progress is data, not an action, so it's white, never accent.
-            ProgressView(value: goal.progress)
+            ProgressView(value: store.progress(goal))
                 .tint(Theme.textPrimary)
             HStack(spacing: 6) {
-                Text("Due " + goal.due.formatted(.dateTime.month(.abbreviated).day()))
+                Text("Due " + goal.deadline.formatted(.dateTime.month(.abbreviated).day()))
                 Text("·").accessibilityHidden(true)
-                Text(goal.isOnPace ? "On pace" : "Behind pace")
-                Image(systemName: goal.isOnPace ? "checkmark" : "xmark")
+                Text(isOnPace ? "On pace" : "Behind pace")
+                Image(systemName: isOnPace ? "checkmark" : "xmark")
                     .fontWeight(.bold)
                     .imageScale(.small)
-                    .foregroundStyle(goal.isOnPace ? Theme.good : Theme.bad)
+                    .foregroundStyle(isOnPace ? Theme.good : Theme.bad)
                     .accessibilityHidden(true)
             }
             .foregroundStyle(Theme.textSecondary)

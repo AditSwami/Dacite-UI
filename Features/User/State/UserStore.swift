@@ -37,7 +37,9 @@ final class UserStore {
         let username = form.trimmedUsername, password = form.password
         switch form.mode {
         case .signIn:
-            await authenticate(.signIn) { try await self.repo.signIn(username: username, password: password) }
+            await authenticate(.signIn) {
+                try await self.repo.signIn(username: username, password: password)
+            }
         case .signUp:
             await authenticate(.signUp) { try await self.repo.signUp(username: username, password: password) }
         }
