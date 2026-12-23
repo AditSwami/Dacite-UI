@@ -180,7 +180,7 @@ footer{color:var(--dim);font-size:13px}
 <script>
 {
 const L={app:{n:'App',c:'var(--app)',d:'Starts the app, builds the stores'},view:{n:'Views',c:'var(--view)',d:'Show things, forward taps'},state:{n:'Stores',c:'var(--state)',d:'Hold data, decide'},data:{n:'Data',c:'var(--data)',d:'Repositories and models'},core:{n:'Core',c:'var(--core)',d:'Shared by every feature'}};
-const F={all:'Everything',user:'User',goals:'Goals',tasks:'Tasks',contributions:'Contributions',inbox:'Inbox',review:'Review',core:'Core'};
+const F={all:'Everything',user:'User',goals:'Goals',tasks:'Tasks',contributions:'Contributions',inbox:'Inbox',core:'Core'};
 
 // id, name, layer, feature, group, file, lines, what it does, flag (ext = outside your code, bad = doesn't compile)
 const N=[
@@ -209,7 +209,7 @@ const N=[
 ['InboxRow','InboxRow','view','inbox','Inbox','Features/Inbox/Views/InboxRow.swift',48,'One suggestion: title, one-line description, InfoTiles for due date and goal, red clash tile when needed.'],
 ['InfoTile','InfoTile','view','inbox','Inbox','Features/Inbox/Views/InfoTile.swift',30,'A small tinted capsule with an icon and one short fact.'],
 ['InboxFullRow','InboxFullRow','view','inbox','Inbox','Features/Inbox/Views/InboxFullRow.swift',42,'The "Inbox is full" shortcut shown on Today. Moved into the Inbox feature. Sets AppRouter.tab = .inbox.'],
-['ReviewView','ReviewView','view','review','Review','Features/Review/Views/ReviewView.swift',34,'The Review tab: large "Review" title with ReviewStore.period as its subtitle (e.g. December 20 – 26). The body is still "not built yet".'],
+['ReviewView','ReviewView','view','contributions','Contributions','Features/Contributions/Views/ReviewView.swift',39,'The Review tab: large "Review" title with ContributionStore.reviewPeriod as its subtitle (e.g. December 20 – 26), then a swipeable graph of tasks completed each day of that week (WeekPager, WeekGraph).'],
 
 ['UserStore','UserStore','state','user','User','Features/User/State/UserStore.swift',124,'Who is signed in. Holds user, isAuthenticating, isSaving, authError, saveError and now stats (zeros until a TODO(Adit) fills them). submit() signs in or up, rename() is optimistic, any 401 signs out. The sign-in branch of submit() currently ends in an unfinished "try await" line, so it doesn\'t compile.','bad'],
 ['AuthForm','AuthForm','state','user','User','Features/User/State/AuthForm.swift',57,'What\'s typed on the sign-in page and its rules: canSubmit and validationHint.'],
@@ -219,7 +219,6 @@ const N=[
 ['TaskStore','TaskStore','state','tasks','Tasks','Features/Tasks/State/TaskStore.swift',29,'Today\'s focus tasks and which are done: isDone, isOverdue, focusRemaining, toggle. Split out of the old TodayStore. Local only; starts empty.'],
 ['ContributionStore','ContributionStore','state','contributions','Contributions','Features/Contributions/State/ContributionStore.swift',83,'The heat map. goalFilter (nil = all goals), days as the server sent them, errorMessage. weeks lays the days into 20 Sunday-first columns; level, isToday and isFuture are worked out here. load() is a TODO(Adit) stub, so days stays empty.'],
 ['InboxStore','InboxStore','state','inbox','Inbox','Features/Inbox/State/InboxStore.swift',74,'Pending suggestions, oldest first; visible is the first 10. isFull, clashCount, accept, dismiss, receive. Starts empty now that sample data is gone. shown is still a TODO(Adit) stub.'],
-['ReviewStore','ReviewStore','state','review','Review','Features/Review/State/ReviewStore.swift',22,'Which days the review covers: period. A TODO(Adit) placeholder returns this Sun–Sat week.'],
 
 ['UserRepository','UserRepository','data','user','Repositories','Features/User/Repository/UserRepository.swift',40,'signIn (GET users/get/{u}/{p}), signUp (POST users/create), update(username:) and update(password:) (PUT users/update).'],
 ['ContributionRepository','ContributionRepository','data','contributions','Repositories','Features/Contributions/Repository/ContributionRepository.swift',27,'all(from:to:) → GET logs/heatmap and goal(_:from:to:) → GET logs/goalmap?gid=…, with start_date and end_date as query items. Nothing calls it yet.'],
@@ -261,7 +260,6 @@ MyApp>TaskStore:creates empty
 MyApp>ContributionStore:creates with ContributionRepository
 MyApp>UserPreferencesStore:creates
 MyApp>InboxStore:creates empty
-MyApp>ReviewStore:creates
 MyApp>TokenStore:creates
 MyApp>APIClient:creates one, shared by every feature
 MyApp>UserRepository:creates
@@ -333,7 +331,7 @@ InboxRow>InfoTile:due, goal, clash
 InboxRow>DueDateText:due wording
 InboxFullRow>InboxStore:visible.count
 InboxFullRow>AppRouter:tab = .inbox
-ReviewView>ReviewStore:period for the subtitle
+ReviewView>ContributionStore:the week showing and its days
 UserStore>UserRepository:signIn, signUp, update
 UserStore>TokenStore:save(token), clear()
 UserStore>ErrorMessages:words every failure

@@ -63,10 +63,18 @@ message and an **Add goal** / **Add task** button. ⏳ The add screens are place
   While selecting, the tab bar is replaced by **Dismiss · N Selected · Accept**.
 - The tab badge shows how many suggestions are visible.
 
-### Review ⏳
+### Review 🧪
+A tab, not a feature: its screen and state live in `Features/Contributions` (`ContributionStore`), because it
+shows the same completed-task counts as the heat map, one week at a time.
+
 Weekly review. Native large "Review" title with the week it covers as its subtitle
-(e.g. December 20 – 26), styled like Today's. Which week that is comes from `ReviewStore.period`
-(⏳ placeholder: this Sun–Sat week). The body is still a placeholder.
+(e.g. December 20 – 26), styled like Today's. Which week that is comes from `ContributionStore.reviewPeriod`
+(⏳ placeholder: Sun–Sat weeks).
+- **Week graph** — right under the title: the week's total tasks completed and one bar per day, from `/logs/heatmap`.
+  Swipe right for the previous week, left for the next; the dates in the subtitle follow. This week is the
+  last one: swiping past it nudges the graph, with a haptic thud, and it springs back.
+  ⏳ Errors aren't shown yet (`ContributionStore.loadReviewWeek()`): a week that can't be fetched shows "–" and no bars.
+- The rest of the review isn't built yet.
 
 ### Profile ✅ (stats 🧪)
 A tab, not a feature: its screen and account/settings code live in `Features/User`
@@ -92,6 +100,8 @@ Top to bottom:
 |---|---|---|
 | Inbox capacity | 10 | `InboxStore.capacity` |
 | Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
+| Review weeks to swipe through | 52, counting this one | `ContributionStore.reviewWeeksShown` |
+| Review graph minimum height | 5 tasks | `ContributionStore.reviewMinimumScale` |
 | "This week" for goal ranking | 7 days | ⏳ not in code yet (belongs on `GoalStore`) |
 | Untouched-goal warning | behind pace and 5+ days idle | ⏳ not in code yet (belongs on `GoalStore`) |
 | Heat map shades | 0, 1, 2, 3–4, 5+ tasks | `ContributionStore.level(for:)` |
@@ -111,7 +121,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/users/create` | POST | `{username, password}` → `UserAuth` | Sign up |
 | `/users/get/{username}/{password}` | GET | (path) → `UserAuth` | Sign in |
 | `/users/update` | PUT (Bearer) | `{username}` or `{password}` → `UserPublic` | Rename, change password |
-| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date` → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions (repo only) |
+| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date` → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions, Review |
 | `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Contributions, one goal (repo only) |
 | `/goals`, `/tasks` | — | — | ⏳ not wired yet |
 
@@ -145,7 +155,7 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 - Contributions: `ContributionRepository` exists, but `ContributionStore.load()` doesn't call it yet; the
   goal chips need goals with their backend id (an Int) to call `/logs/goalmap`.
 - Accept/Dismiss only update local state.
-- Queue screen, goal and task detail screens, Review tab.
+- Queue screen, goal and task detail screens, the rest of the Review tab.
 - Staying signed in across launches (needs `GET /users/me`).
 - Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
 - MCP Connections screen; notifications are allowed but nothing is scheduled yet.

@@ -17,7 +17,6 @@ import SwiftUI
     // Inbox starts empty until its endpoint is wired up.
     @State private var preferencesStore = UserPreferencesStore()
     @State private var inboxStore = InboxStore(items: [], plannedDueDates: [], goalNames: [])
-    @State private var reviewStore = ReviewStore()
     @State private var session: SessionCoordinator
 
     /// TokenStore → APIClient → each feature's repository → its store. One client for every feature.
@@ -47,7 +46,6 @@ import SwiftUI
                 .environment(contributionStore)
                 .environment(preferencesStore)
                 .environment(inboxStore)
-                .environment(reviewStore)
                 .environment(session)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
