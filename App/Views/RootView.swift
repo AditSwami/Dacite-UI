@@ -2,7 +2,7 @@
 //  RootView.swift
 //  Dacite-UI
 //
-//  The sign-in page when there's no user, the app's tabs when there is one.
+//  The launch screen while the saved session is checked, then the app's tabs or the sign-in page.
 //  Also tells UserPreferencesStore whose photo to show.
 //
 
@@ -14,7 +14,10 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            if userStore.user != nil {
+            if userStore.isRestoring {
+                LaunchView()
+                    .transition(.opacity)
+            } else if userStore.user != nil {
                 MainTabView()
                     .transition(.opacity)
             } else {
@@ -22,7 +25,8 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
-        .animation(.smooth, value: userStore.user == nil)
+        .animation(.bouncy, value: userStore.user == nil)
+        .animation(.bouncy, value: userStore.isRestoring)
         // The profile photo belongs to the signed-in user: dropped on sign-out.
         .onChange(of: userStore.user?.username, initial: true) { old, new in
             preferences.userChanged(from: old, to: new)

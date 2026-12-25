@@ -25,6 +25,12 @@ final class SessionCoordinator {
     }
 
     // MARK: - Sign in / sign up
+    
+    func launch() async {
+        await users.launchSignIn()
+        guard users.user != nil else { return }
+        await loadAll()
+    }
 
     /// Signs in or creates the account, then loads everything the user needs.
     func submit(_ form: AuthForm) async {

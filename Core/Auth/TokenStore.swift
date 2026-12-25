@@ -2,16 +2,38 @@
 //  TokenStore.swift
 //  Dacite-UI
 //
-//  Holds the access token for the current run of the app, in memory only.
-//  Nothing is written to disk: every launch starts signed out, and the user
-//  always comes from the backend.
+//  Holds the signed-in user's two tokens. The access token (1 hour) goes with every request and
+//  lives in memory only. The refresh token (30 days) is kept in the Keychain, so it's still
+//  there on the next launch.
 //
 
 import Foundation
 
+/// Which token a request sends.
+enum AuthToken { case access, refresh }
+
 final class TokenStore {
     private(set) var token: String?
+    /// Nil when nobody has signed in on this device, or they signed out.
+    var refreshToken: String? { keychain.read(Self.refreshAccount) }
+
+    private let keychain = Keychain()
+    private static let refreshAccount = "refreshToken"
 
     func save(_ token: String) { self.token = token }
-    func clear() { token = nil }
+
+    /// Nil removes the saved one, so a previous user's token never outlives a new sign-in.
+    func save(refreshToken: String?) { keychain.save(refreshToken, for: Self.refreshAccount) }
+
+    func clear() {
+        token = nil
+        save(refreshToken: nil)
+    }
+
+    func value(for kind: AuthToken) -> String? {
+        switch kind {
+        case .access: token
+        case .refresh: refreshToken
+        }
+    }
 }

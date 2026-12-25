@@ -23,7 +23,7 @@ struct WeekPager: View {
             LazyHStack(spacing: 0) {
                 ForEach(ContributionStore.reviewWeeks, id: \.self) { week in
                     WeekGraph(week: week)
-                        .padding(16)
+                        .padding([.horizontal, .bottom], 16)   // the graph leaves its own space on top
                         .containerRelativeFrame(.horizontal)
                 }
             }

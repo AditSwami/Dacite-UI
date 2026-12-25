@@ -22,7 +22,7 @@ import SwiftUI
     /// TokenStore → APIClient → each feature's repository → its store. One client for every feature.
     init() {
         let tokens = TokenStore()
-        let client = APIClient(baseURL: Config.apiBaseURL, tokenProvider: { tokens.token })
+        let client = APIClient(baseURL: Config.apiBaseURL, tokens: tokens)
         let users = UserStore(repo: UserRepository(client: client), session: tokens)
         let contributions = ContributionStore(repo: ContributionRepository(client: client))
         let goals = GoalStore(repo: GoalRepository(client: client))
@@ -39,6 +39,9 @@ import SwiftUI
     var body: some Scene {
         WindowGroup {
             RootView()
+                .task {
+                    await session.launch()
+                }
                 .environment(router)
                 .environment(userStore)
                 .environment(goalStore)

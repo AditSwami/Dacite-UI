@@ -24,7 +24,10 @@ next. Don't bundle unrequested cleanups or renames into a change; mention them a
 ## Screens
 
 ### Sign in / Create account ✅
-- Shown whenever there is no signed-in user. Every launch starts signed out (nothing is stored on disk).
+- Shown whenever there is no signed-in user. On launch, `LaunchView` (same look as the system launch screen)
+  stays up until the saved session is checked, then the tabs or this page appear.
+- The 30-day refresh token is saved in the Keychain (`TokenStore`) and removed on sign-out; the 1-hour access
+  token stays in memory. `UserStore.launchSignIn()` signs in with it on launch; a 401 signs out.
 - Native segmented picker switches Sign In ⇄ Create Account. One form card, one primary button.
 - Create Account checks before sending: username 3–50 characters, password ≥ 8, passwords match.
 - Server errors appear under the fields in plain words (see *Errors*).
@@ -70,10 +73,11 @@ shows the same completed-task counts as the heat map, one week at a time.
 Weekly review. Native large "Review" title with the week it covers as its subtitle
 (e.g. December 20 – 26), styled like Today's. Which week that is comes from `ContributionStore.reviewPeriod`
 (⏳ placeholder: Sun–Sat weeks).
-- **Week graph** — right under the title: the week's total tasks completed and one bar per day, from `/logs/heatmap`.
+- **Week graph** — right under the title: one bar per day, with the number of tasks on the left-hand axis (no lines
+  across), from `/logs/heatmap`. Always five evenly spaced numbers above zero; on busier weeks they go up in bigger steps.
   Swipe right for the previous week, left for the next; the dates in the subtitle follow. This week is the
   last one: swiping past it nudges the graph, with a haptic thud, and it springs back.
-  ⏳ Errors aren't shown yet (`ContributionStore.loadReviewWeek()`): a week that can't be fetched shows "–" and no bars.
+  ⏳ Errors aren't shown yet (`ContributionStore.loadReviewWeek()`): a week that can't be fetched shows no bars.
 - The rest of the review isn't built yet.
 
 ### Profile ✅ (stats 🧪)
@@ -101,7 +105,7 @@ Top to bottom:
 | Inbox capacity | 10 | `InboxStore.capacity` |
 | Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
 | Review weeks to swipe through | 52, counting this one | `ContributionStore.reviewWeeksShown` |
-| Review graph minimum height | 5 tasks | `ContributionStore.reviewMinimumScale` |
+| Review graph minimum height, and how many numbers its axis shows above zero | 5 tasks | `ContributionStore.reviewMinimumScale` |
 | "This week" for goal ranking | 7 days | ⏳ not in code yet (belongs on `GoalStore`) |
 | Untouched-goal warning | behind pace and 5+ days idle | ⏳ not in code yet (belongs on `GoalStore`) |
 | Heat map shades | 0, 1, 2, 3–4, 5+ tasks | `ContributionStore.level(for:)` |
@@ -125,8 +129,9 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Contributions, one goal (repo only) |
 | `/goals`, `/tasks` | — | — | ⏳ not wired yet |
 
-`UserAuth` = `{username, created_at, updated_at, access_token, token_type}`. Tokens last 1 hour.
-There is no "current user" endpoint, so sessions don't survive a relaunch.
+`UserAuth` = `{username, created_at, updated_at, access_token, refresh_token, token_type}`. Access tokens last
+1 hour, refresh tokens 30 days.
+`GET /users/get` with the refresh token as Bearer → `UserAuth` with new tokens.
 
 ## Errors
 
@@ -156,6 +161,6 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
   goal chips need goals with their backend id (an Int) to call `/logs/goalmap`.
 - Accept/Dismiss only update local state.
 - Queue screen, goal and task detail screens, the rest of the Review tab.
-- Staying signed in across launches (needs `GET /users/me`).
+- Renewing the access token when it expires while the app is open.
 - Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
 - MCP Connections screen; notifications are allowed but nothing is scheduled yet.

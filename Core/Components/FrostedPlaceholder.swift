@@ -34,7 +34,7 @@ struct FrostedPlaceholder<Sample: View>: View {
     private var label: some View {
         VStack(spacing: 4) {
             Text(message)
-                .font(.headline)
+                .font(.body)
                 .foregroundStyle(Theme.textPrimary)
             if let detail {
                 Text(detail)

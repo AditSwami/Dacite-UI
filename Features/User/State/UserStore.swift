@@ -12,6 +12,8 @@ import Observation
 @Observable @MainActor
 final class UserStore {
     private(set) var user: User?
+    /// True from launch until the saved session has been checked.
+    private(set) var isRestoring = true
     private(set) var isAuthenticating = false
     private(set) var isSaving = false
     /// Ready-to-show text for the sign-in page. Nil when there's nothing to say.
@@ -42,6 +44,23 @@ final class UserStore {
             }
         case .signUp:
             await authenticate(.signUp) { try await self.repo.signUp(username: username, password: password) }
+        }
+    }
+
+    func launchSignIn() async {
+        defer { isRestoring = false }
+        guard session.refreshToken != nil, !isAuthenticating else { return }
+        isAuthenticating = true
+        defer { isAuthenticating = false }
+        do {
+            let response = try await repo.refreshSession()
+            session.save(response.accessToken)
+            session.save(refreshToken: response.refreshToken)
+            user = response.user
+        } catch let error as APIError where error.isUnauthorized {
+            signOut(reason: ErrorMessages.sessionExpired)
+        } catch {
+            authError = ErrorMessages.text(for: error, in: .general)
         }
     }
 
@@ -115,6 +134,7 @@ final class UserStore {
         do {
             let response = try await request()
             session.save(response.accessToken)
+            session.save(refreshToken: response.refreshToken)
             user = response.user
         } catch {
             authError = ErrorMessages.text(for: error, in: context)

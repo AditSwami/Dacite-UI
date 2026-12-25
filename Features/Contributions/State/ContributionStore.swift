@@ -17,6 +17,7 @@ final class ContributionStore {
     /// How many weeks Review can be swiped through, counting this one.
     static let reviewWeeksShown = 52
     /// Review's graph is at least this many tasks tall, so a one-task day doesn't fill it.
+    /// Also how many numbers its axis shows above zero.
     static let reviewMinimumScale = 5
     /// Every week Review can show, oldest first: 0 is this week, -1 the one before.
     /// Ends at 0, so a future week can never be reached.
@@ -122,7 +123,7 @@ final class ContributionStore {
         } catch {
             // TODO(Adit): set `reviewErrorMessage` with ErrorMessages.text(for:in:), sign out on a 401, and
             // ignore the cancellation thrown when the user swipes on before a week has loaded.
-            // Until then a failed week just shows "–" and no bars.
+            // Until then a failed week just shows no bars.
         }
     }
 }
