@@ -11,17 +11,17 @@ import Observation
 
 @Observable @MainActor
 final class GoalStore {
-    /// Tasks done and in total for one goal.
-    struct TaskCounts: Hashable {
-        var done = 0
-        var total = 0
-    }
+    /// How many goals can be active at once.
+    static let capacity = 3
 
     private(set) var goals: [Goal] = []
     /// Task counts per goal. Goals missing here count as 0/0.
     private(set) var taskCounts: [Goal.ID: TaskCounts] = [:]
 
     private(set) var errorMessage: String?
+    private(set) var isSaving = false
+    /// Ready-to-show text for the Add Goal screen.
+    private(set) var saveError: String?
     private let repo: GoalRepository
 
     init(repo: GoalRepository) {
@@ -38,6 +38,34 @@ final class GoalStore {
             errorMessage = ErrorMessages.text(for: error, in: .general)
         }
     }
+
+    // MARK: - Adding
+
+    /// Every active goal slot is taken. Queued and closed goals don't count.
+    var isFull: Bool { goals.count { $0.status == .active } >= Self.capacity }
+
+    func canSave(_ form: GoalForm) -> Bool { canQueue(form) && !isFull }
+
+    func canQueue(_ form: GoalForm) -> Bool { form.isValid && !isSaving }
+
+    func canReplace(with form: GoalForm) -> Bool { canQueue(form) && isFull }
+
+    /// Save sends the goal as active, Add to Queue as queued. True if the server saved it.
+    func create(_ form: GoalForm, as status: GoalStatus) async -> Bool {
+        // TODO(Adit): check canSave or canQueue, set isSaving, send the form with
+        // repo.create(title:description:deadline:status:), add the returned goal to `goals`, and put
+        // failures in `saveError` (a 401 means the session expired).
+        false
+    }
+
+    /// True if the new goal took an active goal's place.
+    func replaceGoal(with form: GoalForm) async -> Bool {
+        // TODO(Adit): decide which active goal gives up its place (the user probably picks it) and
+        // whether it goes to the queue or is closed, then save the new goal as active.
+        false
+    }
+
+    func clearSaveError() { saveError = nil }
 
     // MARK: - Per goal
 

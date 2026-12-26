@@ -9,9 +9,6 @@
 
 import Foundation
 
-/// Which token a request sends.
-enum AuthToken { case access, refresh }
-
 final class TokenStore {
     private(set) var token: String?
     /// Nil when nobody has signed in on this device, or they signed out.

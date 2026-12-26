@@ -53,7 +53,20 @@ Tasks features. Top to bottom:
 5. **Focus** — today's tasks. Checkbox completes a task (haptic); overdue tasks are red.
 
 With no goals or no tasks, that section shows samples behind frosted glass (`FrostedPlaceholder`) with a
-message and an **Add goal** / **Add task** button. ⏳ The add screens are placeholders.
+message and an **Add goal** / **Add task** button. ⏳ The add-task screen is a placeholder.
+
+### Add Goal ⏳
+Opened from the **+** in Today's Goals header, or the **Add goal** button when there are no goals. Title and
+description are separate fields with their own headers, then the due date (date only). Three buttons below; greyed out
+when they can't be used:
+
+| Active goals | Save | Add to Queue | Replace Goal (red) |
+|---|---|---|---|
+| 0–2 | on | on | off |
+| 3 (full) | off | on | on |
+
+⏳ The buttons don't send anything yet: `GoalStore.create(_:as:)`, `GoalStore.replaceGoal(with:)` and the field
+rules in `GoalForm` are stubs.
 
 ### Inbox 🧪
 - Suggested tasks waiting for review. **At most 10 are shown.** Extra suggestions wait in a queue
@@ -103,6 +116,7 @@ Top to bottom:
 | Rule | Value | Where |
 |---|---|---|
 | Inbox capacity | 10 | `InboxStore.capacity` |
+| Active goals at once | 3 | `GoalStore.capacity` |
 | Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
 | Review weeks to swipe through | 52, counting this one | `ContributionStore.reviewWeeksShown` |
 | Review graph minimum height, and how many numbers its axis shows above zero | 5 tasks | `ContributionStore.reviewMinimumScale` |
@@ -127,7 +141,17 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/users/update` | PUT (Bearer) | `{username}` or `{password}` → `UserPublic` | Rename, change password |
 | `/logs/heatmap` | GET (Bearer) | `?start_date&end_date` → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions, Review |
 | `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Contributions, one goal (repo only) |
-| `/goals`, `/tasks` | — | — | ⏳ not wired yet |
+| `/goals/create` | POST (Bearer) | `{title, description, deadline, status}` → `GoalPublic` | Add Goal (repo only) |
+| `/goals/getall` | GET (Bearer) | → `[GoalPublic]` | Today |
+| `/goals/get/{goal_id}` | GET (Bearer) | → `GoalPublic` | repo only |
+| `/goals/update` | PUT (Bearer) | `{id}` + any of `title, description, deadline, status` → `GoalPublic` | repo only |
+| `/goals/delete/{goal_id}` | DELETE (Bearer) | → `true` | repo only |
+| `/tasks/get/todays` | GET (Bearer) | → `[Task]` | Today |
+| `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | repo only |
+| `/tasks/create` | POST (Bearer) | `{gid, title, description?, deadline}` → `Task` | repo only |
+| `/tasks/update` | PUT (Bearer) | `{id}` + any of `title, description, status, deadline` → `Task` | repo only |
+| `/tasks/complete/{task_id}` | POST (Bearer) | → `Log` (the task is deleted) | repo only |
+| `/tasks/delete/{tid}` | DELETE (Bearer) | → `true` | repo only |
 
 `UserAuth` = `{username, created_at, updated_at, access_token, refresh_token, token_type}`. Access tokens last
 1 hour, refresh tokens 30 days.

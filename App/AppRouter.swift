@@ -7,10 +7,6 @@
 
 import Observation
 
-enum AppTab: Hashable {
-    case today, inbox, review, profile
-}
-
 @Observable @MainActor
 final class AppRouter {
     var tab: AppTab = .today

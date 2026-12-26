@@ -24,13 +24,3 @@ enum Theme {
     static let good = Color(hex: 0x5FB98A)         // done, on pace
     static let bad = Color(hex: 0xF0707A)          // overdue, behind, errors
 }
-
-extension Color {
-    init(hex: UInt32) {
-        self.init(
-            red: Double((hex >> 16) & 0xFF) / 255,
-            green: Double((hex >> 8) & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255
-        )
-    }
-}

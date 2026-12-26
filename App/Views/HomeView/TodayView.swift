@@ -50,7 +50,19 @@ struct TodayView: View {
                         .listRowInsets(EdgeInsets())
                     }
                 } header: {
-                    SectionHeader(title: "Goals")
+                    HStack {
+                        SectionHeader(title: "Goals")
+                        Spacer()
+                        Button { showsAddGoal = true } label: {
+                            Image(systemName: "plus")
+                                .font(.title3)
+                                .frame(minWidth: 20, minHeight: 20, alignment: .trailing)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.borderless)
+                        .tint(Theme.accentText)
+                        .accessibilityLabel("Add goal")
+                    }
                 }
                 .daciteRows()
 
@@ -88,7 +100,7 @@ struct TodayView: View {
             .navigationDestination(for: Goal.self) { PlaceholderScreen(title: $0.title, systemImage: "scope") }
             .navigationDestination(for: GoalTask.self) { PlaceholderScreen(title: $0.title, systemImage: "checklist") }
             .navigationDestination(isPresented: $showsQueue) { PlaceholderScreen(title: "Queue", systemImage: "archivebox") }
-            .navigationDestination(isPresented: $showsAddGoal) { PlaceholderScreen(title: "Add Goal", systemImage: "scope") }
+            .navigationDestination(isPresented: $showsAddGoal) { AddGoalView() }
             .navigationDestination(isPresented: $showsAddTask) { PlaceholderScreen(title: "Add Task", systemImage: "checklist") }
             .animation(.snappy, value: inbox.isFull)
             .sensoryFeedback(.success, trigger: tasks.focusRemaining) { old, new in new < old }

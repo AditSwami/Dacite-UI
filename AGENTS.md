@@ -26,7 +26,11 @@ whether a sheet is open), layout math, and formatting a value for display.
 ## Files
 - **One view per file.** The file is named after the view.
 - **No file over 200 lines.** Views should usually be well under 100. Split by extracting a subview into its own file.
-- One primary type per file. A tiny enum that only its owner uses may share the file.
+- **One type per file, in the folder for its purpose.** Every plain struct or enum that holds data (request bodies,
+  responses, counts, modes, options) gets its own file in a `Models/` folder: `Features/<F>/Models`, `App/Models` or
+  `Core/<Area>/Models`. Never declare one inside a repository, store, form, view or client, not even as `private`.
+- Only two things may sit inside another type: a piece of a model's own JSON (`CodingKeys`, a nested `Detail`), and a
+  view's private UI-only enum (`AuthView.Field` for focus, `MessageLabel.Kind`).
 - Every file starts with a header comment saying what it's for, in one or two lines.
 
 ## Where things go
@@ -38,13 +42,14 @@ App/            entry point, composition root (MyApp), RootView, MainTabView, Ap
 Core/
   Components/   reusable views used by 2+ features (SectionHeader, FilterChips, HeatCell…)
   Design/       Theme colors and shared view modifiers (daciteListStyle, daciteRows)
-  Errors/       APIError, ErrorCode, ErrorContext, ErrorMessages
+  Errors/       ErrorMessages (APIError, ErrorCode, ErrorContext, FieldError are in its Models)
   Formatting/   shared text formatting (DueDateText)
   Extensions/   small extensions on Foundation types
-  Networking/   APIClient, JSON coding, error-body parsing
-  Auth/         TokenStore
+  Networking/   APIClient, JSON coding, date and error-body parsing
+  Auth/         TokenStore, Keychain
+  <Area>/Models/  that area's plain structs and enums (APIError, HTTPMethod, AuthToken, FilterOption…)
 Features/<F>/
-  Models/       plain structs/enums for this feature
+  Models/       every plain struct/enum of this feature, including request bodies (NewGoal, GoalUpdate)
   State/        stores and form state (business logic)
   Repository/   this feature's endpoints
   Views/        one view per file

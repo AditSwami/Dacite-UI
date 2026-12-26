@@ -7,17 +7,6 @@
 
 import Foundation
 
-private struct Credentials: Encodable {
-    let username: String
-    let password: String
-}
-
-/// Nil fields are left out of the JSON, so the backend leaves them unchanged.
-private struct UserUpdate: Encodable {
-    var username: String?
-    var password: String?
-}
-
 struct UserRepository {
     let client: APIClient
 

@@ -22,7 +22,7 @@ struct AuthView: View {
                 header
                     .listRowInsets(.init(top: 48, leading: 4, bottom: 12, trailing: 4))
                 Picker("Mode", selection: $form.mode) {
-                    ForEach(AuthForm.Mode.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(AuthMode.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()

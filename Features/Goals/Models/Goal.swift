@@ -19,8 +19,3 @@ struct Goal: Identifiable, Hashable, Codable {
     let createdAt: Date
     var updatedAt: Date
 }
-
-/// Matches the backend's `GoalStatus`.
-enum GoalStatus: String, Codable {
-    case queued, active, closed
-}
