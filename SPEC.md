@@ -58,14 +58,14 @@ message and an **Add goal** / **Add task** button.
 ### Goal 🧪
 Opened by tapping a goal in Today. Top to bottom:
 1. **Title** — the goal's title in large text at the top of the page (wraps, never cut off). **+** in the toolbar → Add Task with this goal picked; **Edit** → ⏳ placeholder.
-2. **Progress line** — a small accent-colored line with no axes: tasks completed for this goal per day over the last 60 days,
+2. **Date** — "Created Dec 20", or "Updated Dec 24" once the goal has been changed (`GoalStore.dateText(_:)`).
+3. **Description** — plain text under the date, no card or heading; left out when empty.
+4. **Progress line** — a small accent-colored line with no axes: tasks completed for this goal per day over the last 60 days,
    from `/logs/goalmap`. Busy days are bright, quiet ones fade; nothing done yet is a flat line.
    ⏳ Errors are a stub (`ContributionStore.loadGoalDays(for:)`): a failed fetch shows no line.
-3. **Description** — the goal's description in a card.
-4. **Tasks** — a vertical timeline grouped by when tasks are due: a heading (Overdue, Today, Tomorrow, Next 7 days,
-   Next 30 days, 30+ days; empty ones are left out, soonest first), then its tasks,
-   their checkboxes centered on each task and joined by a line that stops just before the next heading, with dividers between tasks in the same group. Each task: checkbox, title,
-   a small due-date tile (overdue is red) and a chevron. The checkbox marks it done, or not done again; tapping the rest
+5. **Tasks** — one card per stretch of time, styled like Today's Goals: Overdue, Today, Tomorrow, Next 7 days,
+   Next 30 days, 30+ days (empty ones are left out, soonest first). There is no "Tasks" heading. Each task: checkbox,
+   title, due date (overdue is red) and a chevron. The checkbox marks it done, or not done again; tapping the rest
    opens the task's page (⏳ placeholder).
    ⏳ Local only (`TaskStore.toggle`). With no tasks: "No tasks available right now". From `/tasks/get/forGoal/{gid}`.
    ⏳ Errors are a stub (`TaskStore.loadTasks(for:)`): a failed fetch keeps the spinner.
@@ -141,7 +141,7 @@ Top to bottom:
 |---|---|---|
 | Inbox capacity | 10 | `InboxStore.capacity` |
 | Active goals at once | 3 | `GoalStore.capacity` |
-| Goal timeline groups | 7 and 30 days | `TaskStore.soonDays`, `TaskStore.laterDays` |
+| Goal task groups | 7 and 30 days | `TaskStore.soonDays`, `TaskStore.laterDays` |
 | Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
 | Goal progress line length | 60 days, counting today | `ContributionStore.goalDaysShown` |
 | Review weeks to swipe through | 52, counting this one | `ContributionStore.reviewWeeksShown` |
@@ -152,7 +152,7 @@ Top to bottom:
 | Username / password | 3–50 / ≥ 8 | `UserRules` (mirrors `Dacite/Users/Models.py`) |
 | Profile photo size | longest side 600 px, JPEG | `UserPreferencesStore.photoMaxPixels` |
 | Due-date wording | "Due today", "2 days overdue"… | `DueDateText` |
-| Colors | v4 palette, accent #5E6AD2 | `Theme` |
+| Colors | browns #0E0B09 / #1A1411, text #E8E8E8, accent #9AD0DE, red #DA2C38 | `Theme` |
 
 ---
 

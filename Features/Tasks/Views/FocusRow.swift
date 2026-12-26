@@ -34,7 +34,7 @@ struct FocusRow: View {
                     Text(task.title)
                         .strikethrough(isDone)
                         .foregroundStyle(isDone ? Theme.textSecondary : Theme.textPrimary)
-                    Text("\(Text(isDone ? "Done" : DueDateText.string(for: task.deadline)).foregroundStyle(isOverdue ? Theme.bad : Theme.textSecondary))")
+                    Text("\(Text(isDone ? "Done" : DueDateText.string(for: task.deadline)).foregroundStyle(isOverdue ? Theme.badText : Theme.textSecondary))")
                         .font(.subheadline)
                         .foregroundStyle(Theme.textSecondary)
                 }

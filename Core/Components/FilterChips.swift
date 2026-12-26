@@ -24,7 +24,6 @@ struct FilterChips<ID: Hashable>: View {
         .scrollClipDisabled()
         .buttonBorderShape(.capsule)
         .controlSize(.small)
-        .foregroundStyle(Theme.textPrimary)   // white labels on every chip, selected or not
         .sensoryFeedback(.selection, trigger: selection)
     }
 
@@ -34,10 +33,12 @@ struct FilterChips<ID: Hashable>: View {
             Button(option.title) {}
                 .buttonStyle(.glassProminent)
                 .tint(Theme.accent)
+                .foregroundStyle(Theme.onAccent)
                 .accessibilityAddTraits(.isSelected)
         } else {
             Button(option.title) { selection = option.id }
                 .buttonStyle(.glass)
+                .foregroundStyle(Theme.textPrimary)
         }
     }
 }

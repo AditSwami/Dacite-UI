@@ -18,18 +18,19 @@ struct GoalFormActions: View {
         VStack(spacing: 12) {
             button("Save", isEnabled: store.canSave(form)) { await store.create(form, as: .active) }
             button("Add to Queue", isEnabled: store.canQueue(form)) { await store.create(form, as: .queued) }
-            button("Replace Goal", tint: Theme.bad, isEnabled: store.canReplace(with: form)) {
+            button("Replace Goal", tint: Theme.bad, textColor: Theme.onBad, isEnabled: store.canReplace(with: form)) {
                 await store.replaceGoal(with: form)
             }
         }
     }
 
-    private func button(_ title: String, tint: Color = Theme.accent, isEnabled: Bool,
-                        action: @escaping () async -> Bool) -> some View {
+    private func button(_ title: String, tint: Color = Theme.accent, textColor: Color = Theme.onAccent,
+                        isEnabled: Bool, action: @escaping () async -> Bool) -> some View {
         Button(title) {
             Task { if await action() { onSaved() } }
         }
-        .buttonStyle(.primary(tint: isEnabled ? tint : Theme.textTertiary))
+        .buttonStyle(.primary(tint: isEnabled ? tint : Theme.textTertiary,
+                              textColor: isEnabled ? textColor : Theme.onAccent))
         .disabled(!isEnabled)
     }
 }

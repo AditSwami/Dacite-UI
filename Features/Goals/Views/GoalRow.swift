@@ -16,7 +16,7 @@ struct GoalRow: View {
         let isOnPace = store.isOnPace(goal)
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(goal.title).font(.headline)
+                Text(goal.title).font(.headline).foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Text("\(store.done(goal))/\(store.total(goal))")
                     .font(.subheadline).monospacedDigit()

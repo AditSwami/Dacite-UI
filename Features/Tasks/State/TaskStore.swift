@@ -10,7 +10,7 @@ import Observation
 
 @Observable @MainActor
 final class TaskStore {
-    /// Where the goal timeline's "Next 7 days" and "Next 30 days" groups end, in days from today.
+    /// Where the goal page's "Next 7 days" and "Next 30 days" groups end, in days from today.
     static let soonDays = 7
     static let laterDays = 30
 
@@ -56,7 +56,7 @@ final class TaskStore {
         }
     }
 
-    /// The timeline heading a due date falls under, counted in calendar days from today.
+    /// The heading a due date falls under, counted in calendar days from today.
     private func groupTitle(for deadline: Date) -> String {
         let calendar = Calendar.current
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now),

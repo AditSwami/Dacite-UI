@@ -2,13 +2,15 @@
 //  GoalView.swift
 //  Dacite-UI
 //
-//  One goal, opened from Today: its title, a line of recent progress, its description and a timeline of its tasks,
-//  with buttons to edit the goal and add a task.
+//  One goal, opened from Today: its title, when it was created or last changed, its description, a line of
+//  recent progress and its tasks, with buttons to edit the goal and add a task.
 //
 
 import SwiftUI
 
 struct GoalView: View {
+    @Environment(GoalStore.self) private var goals
+    @Environment(TaskStore.self) private var tasks
     let goal: Goal
     @State private var showsEditGoal = false
     @State private var showsAddTask = false
@@ -17,10 +19,21 @@ struct GoalView: View {
         List {
             // In the page, not the navigation bar: the bar cuts long goal titles off after one line.
             Section {
-                Text(goal.title)
-                    .font(.largeTitle.bold())
-                    .accessibilityAddTraits(.isHeader)
-                    .listRowInsets(EdgeInsets())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(goal.title)
+                        .font(.largeTitle.bold())
+                        .foregroundStyle(Theme.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(goals.dateText(goal))
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textSecondary)
+                    if !goal.description.isEmpty {
+                        Text(goal.description)
+                            .foregroundStyle(Theme.textPrimary)
+                            .padding(.top, 8)
+                    }
+                }
+                .listRowInsets(EdgeInsets())
                 GoalProgressLine(goalID: goal.id)
                     // The list rounds the section's bottom corners; this keeps the line's ends clear of them.
                     .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 20, trailing: 0))
@@ -29,23 +42,10 @@ struct GoalView: View {
             .listRowBackground(Color.clear)
             .listSectionSpacing(0)
 
-            Section {
-                Text(goal.description)
-                    .padding(.vertical, 4)
-            } header: {
-                SectionHeader(title: "Description")
-            }
-            .daciteRows()
-
-            Section {
-                TaskTimeline(goal: goal)
-            } header: {
-                SectionHeader(title: "Tasks")
-            }
-            .daciteRows()
+            GoalTaskSections(goal: goal)
         }
         .daciteListStyle()
-        .environment(\.defaultMinListRowHeight, 0)   // the timeline sets its own spacing
+        .task(id: goal.id) { await tasks.loadTasks(for: goal) }
         .navigationTitle(goal.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)

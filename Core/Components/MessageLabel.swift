@@ -17,7 +17,7 @@ struct MessageLabel: View {
         switch kind {
         case .error:
             Label(text, systemImage: "exclamationmark.circle")
-                .foregroundStyle(Theme.bad)
+                .foregroundStyle(Theme.badText)
         case .hint:
             Text(text)
                 .foregroundStyle(Theme.textSecondary)

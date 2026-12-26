@@ -2,7 +2,7 @@
 //  GoalTaskGroup.swift
 //  Dacite-UI
 //
-//  One stretch of a goal's timeline ("Today", "Tomorrow", "30+ days") and the tasks due in it.
+//  One section of a goal's tasks ("Today", "Tomorrow", "30+ days") and the tasks due in it.
 //  Worked out by TaskStore, not sent by the backend.
 //
 
