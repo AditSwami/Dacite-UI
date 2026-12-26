@@ -53,7 +53,16 @@ Tasks features. Top to bottom:
 5. **Focus** — today's tasks. Checkbox completes a task (haptic); overdue tasks are red.
 
 With no goals or no tasks, that section shows samples behind frosted glass (`FrostedPlaceholder`) with a
-message and an **Add goal** / **Add task** button. ⏳ The add-task screen is a placeholder.
+message and an **Add goal** / **Add task** button.
+
+### Goal 🧪
+Opened by tapping a goal in Today. Top to bottom:
+1. **Title** — the goal's title in large text at the top of the page (wraps, never cut off). **+** in the toolbar → Add Task with this goal picked; **Edit** → ⏳ placeholder.
+2. **Description** — the goal's description in a card.
+3. **Tasks** — a vertical timeline, one checkbox per task on a joined line: title, description (two lines at most),
+   due date (overdue is red). Tapping a task marks it done, tapping again undoes it. ⏳ Local only (`TaskStore.toggle`).
+   With no tasks: "No tasks available right now". From `/tasks/get/forGoal/{gid}`.
+   ⏳ Order and errors are stubs (`TaskStore.tasks(for:)`, `TaskStore.loadTasks(for:)`): a failed fetch keeps the spinner.
 
 ### Add Goal ⏳
 Opened from the **+** in Today's Goals header, or the **Add goal** button when there are no goals. Title and
@@ -67,6 +76,15 @@ when they can't be used:
 
 ⏳ The buttons don't send anything yet: `GoalStore.create(_:as:)`, `GoalStore.replaceGoal(with:)` and the field
 rules in `GoalForm` are stubs.
+
+### Add Task ⏳
+Opened from the **+** on a goal's page (that goal starts picked). Looks like Add Goal: title and description with
+their own headers, then the due date (date only) and the goal it's for.
+**Same day** lists the other tasks, from every goal, due on the chosen date (`/tasks/get/forGoal/{gid}` for each goal).
+**Save** is at the bottom.
+
+⏳ Save doesn't send anything yet: `TaskStore.create(_:)` and the field rules in `TaskForm` are stubs.
+⏳ Same day always says "Can’t check for other tasks yet": the matching (`TaskStore.tasks(dueOn:)`) is a stub.
 
 ### Inbox 🧪
 - Suggested tasks waiting for review. **At most 10 are shown.** Extra suggestions wait in a queue
@@ -147,7 +165,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/goals/update` | PUT (Bearer) | `{id}` + any of `title, description, deadline, status` → `GoalPublic` | repo only |
 | `/goals/delete/{goal_id}` | DELETE (Bearer) | → `true` | repo only |
 | `/tasks/get/todays` | GET (Bearer) | → `[Task]` | Today |
-| `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | repo only |
+| `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | Goal, Add Task |
 | `/tasks/create` | POST (Bearer) | `{gid, title, description?, deadline}` → `Task` | repo only |
 | `/tasks/update` | PUT (Bearer) | `{id}` + any of `title, description, status, deadline` → `Task` | repo only |
 | `/tasks/complete/{task_id}` | POST (Bearer) | → `Log` (the task is deleted) | repo only |
@@ -184,7 +202,7 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 - Contributions: `ContributionRepository` exists, but `ContributionStore.load()` doesn't call it yet; the
   goal chips need goals with their backend id (an Int) to call `/logs/goalmap`.
 - Accept/Dismiss only update local state.
-- Queue screen, goal and task detail screens, the rest of the Review tab.
+- Queue screen, task detail and edit goal screens, Add Task's same-day matching, the rest of the Review tab.
 - Renewing the access token when it expires while the app is open.
 - Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
 - MCP Connections screen; notifications are allowed but nothing is scheduled yet.

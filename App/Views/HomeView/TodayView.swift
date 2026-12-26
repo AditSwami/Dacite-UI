@@ -97,11 +97,11 @@ struct TodayView: View {
                     Button("Parked goals", systemImage: "archivebox") { showsQueue = true }
                 }
             }
-            .navigationDestination(for: Goal.self) { PlaceholderScreen(title: $0.title, systemImage: "scope") }
+            .navigationDestination(for: Goal.self) { GoalView(goal: $0) }
             .navigationDestination(for: GoalTask.self) { PlaceholderScreen(title: $0.title, systemImage: "checklist") }
             .navigationDestination(isPresented: $showsQueue) { PlaceholderScreen(title: "Queue", systemImage: "archivebox") }
             .navigationDestination(isPresented: $showsAddGoal) { AddGoalView() }
-            .navigationDestination(isPresented: $showsAddTask) { PlaceholderScreen(title: "Add Task", systemImage: "checklist") }
+            .navigationDestination(isPresented: $showsAddTask) { AddTaskView() }
             .animation(.snappy, value: inbox.isFull)
             .sensoryFeedback(.success, trigger: tasks.focusRemaining) { old, new in new < old }
         }
