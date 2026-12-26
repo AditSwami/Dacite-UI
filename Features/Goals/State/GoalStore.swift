@@ -48,14 +48,20 @@ final class GoalStore {
 
     func canQueue(_ form: GoalForm) -> Bool { form.isValid && !isSaving }
 
-    func canReplace(with form: GoalForm) -> Bool { canQueue(form) && isFull }
+    func canReplace(with form: GoalForm) -> Bool { canQueue(form) && !goals.isEmpty }
 
     /// Save sends the goal as active, Add to Queue as queued. True if the server saved it.
     func create(_ form: GoalForm, as status: GoalStatus) async -> Bool {
-        // TODO(Adit): check canSave or canQueue, set isSaving, send the form with
-        // repo.create(title:description:deadline:status:), add the returned goal to `goals`, and put
-        // failures in `saveError` (a 401 means the session expired).
-        false
+        do {
+            guard canSave(form) else { return false }
+            let res: Goal = try await self.repo.create(title: form.title, description: form.description, deadline: form.deadline, status: status)
+            goals.append(res)
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = ErrorMessages.generic
+            return false
+        }
     }
 
     /// True if the new goal took an active goal's place.

@@ -67,8 +67,8 @@ struct TodayView: View {
                 .daciteRows()
 
                 Section {
-                    ForEach(tasks.focus) { FocusRow(task: $0) }
-                    if tasks.focus.isEmpty {
+                    ForEach(tasks.tasks) { FocusRow(task: $0) }
+                    if tasks.tasks.isEmpty {
                         FrostedPlaceholder(message: tasks.errorMessage ?? "There are no tasks for today",
                                            buttonTitle: "Add task", action: { showsAddTask = true }) {
                             VStack(spacing: 8) { ForEach(GoalTask.samples) { FocusRow(task: $0) } }

@@ -10,7 +10,7 @@ import Observation
 
 @Observable @MainActor
 final class TaskStore {
-    private(set) var focus: [GoalTask] = []
+    private(set) var tasks: [GoalTask] = []
     private(set) var completed: Set<GoalTask.ID> = []
     private(set) var errorMessage: String?
     private let repo: TaskRepository
@@ -23,7 +23,7 @@ final class TaskStore {
     
     func loadTodaysTasks() async {
         do {
-            focus = try await repo.getTodaysTasks()
+            tasks = try await repo.getTodaysTasks()
             errorMessage = nil
         } catch {
             errorMessage = ErrorMessages.generic
@@ -34,7 +34,7 @@ final class TaskStore {
 
     func isOverdue(_ task: GoalTask) -> Bool { !isDone(task) && DueDateText.isOverdue(task.deadline) }
 
-    var focusRemaining: Int { focus.count - completed.count }
+    var focusRemaining: Int { tasks.count - completed.count }
 
     func toggle(_ task: GoalTask) {
         if completed.contains(task.id) { completed.remove(task.id) } else { completed.insert(task.id) }
