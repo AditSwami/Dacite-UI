@@ -81,6 +81,20 @@ final class ContributionStore {
         }
     }
 
+    // MARK: - Adding
+
+    /// Adds newly completed tasks to every loaded set of days: the heat map, the goal's line and Review.
+    func addLog(_ log: ContributionDay, for goalID: Goal.ID) {
+        days = Self.adding(log, to: days)
+        goalDays[goalID] = goalDays[goalID].map { Self.adding(log, to: $0) }
+        reviewDays = reviewDays.mapValues { Self.adding(log, to: $0) }
+    }
+
+    /// The days with the log's count added to its date; unchanged if they don't cover that date.
+    private static func adding(_ log: ContributionDay, to days: [ContributionDay]) -> [ContributionDay] {
+        days.map { $0.date == log.date ? ContributionDay(date: $0.date, count: $0.count + log.count) : $0 }
+    }
+
     // MARK: - Grid
 
     /// Whole weeks ending with the current one, Sunday to Saturday, so every column of the grid is full.

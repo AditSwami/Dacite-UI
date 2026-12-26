@@ -10,6 +10,7 @@ import SwiftUI
 
 struct GoalTaskRow: View {
     @Environment(TaskStore.self) private var store
+    @Environment(SessionCoordinator.self) private var session
     let task: GoalTask
 
     var body: some View {
@@ -17,7 +18,7 @@ struct GoalTaskRow: View {
         let isOverdue = store.isOverdue(task)
         HStack(spacing: 12) {
             Button {
-                withAnimation(.snappy) { store.toggle(task) }
+                Task { await session.toggleTask(task) }
             } label: {
                 Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
@@ -32,16 +33,15 @@ struct GoalTaskRow: View {
 
             NavigationLink(value: task) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(task.title)
+                    TaskTitle(title: task.title, isDone: isDone)
                         .font(.headline)
-                        .strikethrough(isDone)
-                        .foregroundStyle(isDone ? Theme.textSecondary : Theme.textPrimary)
                     Text(DueDateText.string(for: task.deadline))
                         .font(.subheadline)
                         .foregroundStyle(isOverdue ? Theme.badText : Theme.textSecondary)
                 }
             }
         }
+        .animation(.snappy, value: isDone)
         .listRowInsets(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
     }
 }

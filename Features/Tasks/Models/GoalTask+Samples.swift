@@ -9,6 +9,6 @@ import Foundation
 
 extension GoalTask {
     static let samples = ["Run three miles", "Review ten flashcards"].enumerated().map { index, title in
-        GoalTask(id: -1 - index, title: title, deadline: .now, description: nil, status: false, createdAt: .now)
+        GoalTask(id: -1 - index, gid: -1, title: title, deadline: .now, description: nil, status: false, createdAt: .now)
     }
 }

@@ -67,8 +67,15 @@ struct TodayView: View {
                 .daciteRows()
 
                 Section {
-                    ForEach(tasks.tasks) { FocusRow(task: $0) }
-                    if tasks.tasks.isEmpty {
+                    if let error = tasks.removeError { MessageLabel(text: error) }
+                    ForEach(tasks.focusTasks) { task in
+                        FocusRow(task: task)
+                            .swipeActions {
+                                Button("Delete", systemImage: "trash", role: .destructive) { Task { await tasks.delete(task) } }
+                                    .tint(Theme.bad)
+                            }
+                    }
+                    if tasks.focusTasks.isEmpty {
                         FrostedPlaceholder(message: tasks.errorMessage ?? "There are no tasks for today 🎉",
                                            buttonTitle: "Add task", action: { showsAddTask = false }) {
                             VStack(spacing: 8) { ForEach(GoalTask.samples) { FocusRow(task: $0) } }
@@ -103,7 +110,9 @@ struct TodayView: View {
             .navigationDestination(isPresented: $showsAddGoal) { AddGoalView() }
             .navigationDestination(isPresented: $showsAddTask) { AddTaskView() }
             .animation(.snappy, value: inbox.isFull)
-            .sensoryFeedback(.success, trigger: tasks.focusRemaining) { old, new in new < old }
+            .animation(.snappy, value: tasks.focusTasks)
+            .sensoryFeedback(.success, trigger: tasks.removed.count) { old, new in new > old }
         }
+        .safeAreaInset(edge: .bottom) { UndoBar() }   // outside the stack, so a goal's page shows it too
     }
 }

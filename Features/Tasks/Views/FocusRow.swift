@@ -9,6 +9,7 @@ import SwiftUI
 
 struct FocusRow: View {
     @Environment(TaskStore.self) private var store
+    @Environment(SessionCoordinator.self) private var session
     let task: GoalTask
 
     var body: some View {
@@ -16,7 +17,7 @@ struct FocusRow: View {
         let isOverdue = store.isOverdue(task)
         HStack(spacing: 12) {
             Button {
-                withAnimation(.snappy) { store.toggle(task) }
+                Task { await session.toggleTask(task) }
             } label: {
                 Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
@@ -31,14 +32,13 @@ struct FocusRow: View {
 
             NavigationLink(value: task) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(task.title)
-                        .strikethrough(isDone)
-                        .foregroundStyle(isDone ? Theme.textSecondary : Theme.textPrimary)
+                    TaskTitle(title: task.title, isDone: isDone)
                     Text("\(Text(isDone ? "Done" : DueDateText.string(for: task.deadline)).foregroundStyle(isOverdue ? Theme.badText : Theme.textSecondary))")
                         .font(.subheadline)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
         }
+        .animation(.snappy, value: isDone)
     }
 }

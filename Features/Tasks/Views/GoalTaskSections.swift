@@ -13,13 +13,23 @@ struct GoalTaskSections: View {
     let goal: Goal
 
     var body: some View {
+        if let error = store.removeError {
+            Section { MessageLabel(text: error) }
+                .daciteRows()
+        }
         if let error = store.goalTasksError {
             Section { MessageLabel(text: error) }
                 .daciteRows()
         } else if let groups = store.taskGroups(for: goal) {
             ForEach(groups) { group in
                 Section {
-                    ForEach(group.tasks) { GoalTaskRow(task: $0) }
+                    ForEach(group.tasks) { task in
+                        GoalTaskRow(task: task)
+                            .swipeActions {
+                                Button("Delete", systemImage: "trash", role: .destructive) { Task { await store.delete(task) } }
+                                    .tint(Theme.bad)
+                            }
+                    }
                 } header: {
                     SectionHeader(title: group.title)
                 }

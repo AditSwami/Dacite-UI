@@ -3,7 +3,8 @@
 //  Dacite-UI
 //
 //  Runs the steps that span several features: sign in or up, then load the user's goals,
-//  tasks and contributions together; sign out and clear them all. Each store still only
+//  tasks and contributions together; sign out and clear them all;
+//  complete a task and count it in the contributions. Each store still only
 //  changes its own state; this class only calls their methods.
 //
 
@@ -44,6 +45,16 @@ final class SessionCoordinator {
         await contributions.load()
         await goals.getAll()
         await tasks.loadTodaysTasks()
+    }
+
+    // MARK: - Tasks
+
+    /// Completes the task and counts it in the contributions once the server has logged it.
+    /// A task that was just completed is put back instead.
+    func toggleTask(_ task: GoalTask) async {
+        guard !tasks.isDone(task) else { return tasks.undo(task) }
+        guard let log = await tasks.complete(task) else { return }   // TaskStore already shows why it failed
+        contributions.addLog(log, for: task.gid)
     }
 
     // MARK: - Sign out

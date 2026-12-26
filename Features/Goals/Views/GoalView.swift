@@ -45,6 +45,7 @@ struct GoalView: View {
             GoalTaskSections(goal: goal)
         }
         .daciteListStyle()
+        .animation(.snappy, value: tasks.taskGroups(for: goal))
         .task(id: goal.id) { await tasks.loadTasks(for: goal) }
         .navigationTitle(goal.title)
         .navigationBarTitleDisplayMode(.inline)
