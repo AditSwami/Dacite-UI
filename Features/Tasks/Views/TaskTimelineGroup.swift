@@ -21,7 +21,7 @@ struct TaskTimelineGroup: View {
     /// Separate list rows, because a list row can only open one task.
     @ViewBuilder var body: some View {
         Text(group.title)
-            .font(.headline)
+            .foregroundStyle(Theme.textSecondary)
             .accessibilityAddTraits(.isHeader)
             .padding(.top, isFirst ? cardPadding : gap)
             .padding(.bottom, gap)
@@ -29,7 +29,7 @@ struct TaskTimelineGroup: View {
             .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
             .listRowSeparator(.hidden)
         ForEach(group.tasks) { task in
-            TaskTimelineRow(task: task, isFirst: task == group.tasks.first)
+            TaskTimelineRow(task: task, isFirst: task == group.tasks.first, isLast: task == group.tasks.last)
                 .padding(.bottom, isLast && task == group.tasks.last ? cardPadding : 0)
         }
     }

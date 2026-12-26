@@ -13,6 +13,10 @@ struct TaskTimelineRow: View {
     let task: GoalTask
     /// The first task in its group has no divider above it.
     let isFirst: Bool
+    let isLast: Bool
+
+    /// Space between the checkbox and the line on either side of it.
+    private let checkboxGap: CGFloat = 5
 
     var body: some View {
         let isDone = store.isDone(task)
@@ -41,8 +45,8 @@ struct TaskTimelineRow: View {
 
     /// The line above and below share the leftover height equally, which centers the checkbox on the task.
     private func rail(isDone: Bool, isOverdue: Bool) -> some View {
-        VStack(spacing: 0) {
-            line
+        VStack(spacing: checkboxGap) {
+            line(roundsTop: isFirst, roundsBottom: true)
             Button {
                 withAnimation(.snappy) { store.toggle(task) }
             } label: {
@@ -51,12 +55,18 @@ struct TaskTimelineRow: View {
             }
             .buttonStyle(.borderless)   // keeps its own tap inside a row with a NavigationLink
             .accessibilityLabel(isDone ? "Mark not done: \(task.title)" : "Mark done: \(task.title)")
-            line
+            line(roundsTop: true, roundsBottom: isLast)
         }
     }
 
-    private var line: some View {
-        Rectangle().fill(Theme.textTertiary).frame(width: 2)
+    /// Its loose ends are rounded; where it meets the next task's line it stays square, so the join doesn't show.
+    private func line(roundsTop: Bool, roundsBottom: Bool) -> some View {
+        let top: CGFloat = roundsTop ? 1 : 0
+        let bottom: CGFloat = roundsBottom ? 1 : 0
+        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom,
+                                      bottomTrailingRadius: bottom, topTrailingRadius: top)
+            .fill(Theme.textTertiary)
+            .frame(width: 2)
     }
 
     private func checkbox(isDone: Bool, isOverdue: Bool) -> some View {
