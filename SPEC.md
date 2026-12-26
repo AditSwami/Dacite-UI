@@ -58,8 +58,11 @@ message and an **Add goal** / **Add task** button.
 ### Goal 🧪
 Opened by tapping a goal in Today. Top to bottom:
 1. **Title** — the goal's title in large text at the top of the page (wraps, never cut off). **+** in the toolbar → Add Task with this goal picked; **Edit** → ⏳ placeholder.
-2. **Description** — the goal's description in a card.
-3. **Tasks** — a vertical timeline grouped by when tasks are due: a heading (Overdue, Today, Tomorrow, Next 7 days,
+2. **Progress line** — a small accent-colored line with no axes: tasks completed for this goal per day over the last 60 days,
+   from `/logs/goalmap`. Busy days are bright, quiet ones fade; nothing done yet is a flat line.
+   ⏳ Errors are a stub (`ContributionStore.loadGoalDays(for:)`): a failed fetch shows no line.
+3. **Description** — the goal's description in a card.
+4. **Tasks** — a vertical timeline grouped by when tasks are due: a heading (Overdue, Today, Tomorrow, Next 7 days,
    Next 30 days, 30+ days; empty ones are left out, soonest first), then its tasks,
    their checkboxes centered on each task and joined by a line that stops just before the next heading, with dividers between tasks in the same group. Each task: checkbox, title,
    a small due-date tile (overdue is red) and a chevron. The checkbox marks it done, or not done again; tapping the rest
@@ -140,6 +143,7 @@ Top to bottom:
 | Active goals at once | 3 | `GoalStore.capacity` |
 | Goal timeline groups | 7 and 30 days | `TaskStore.soonDays`, `TaskStore.laterDays` |
 | Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
+| Goal progress line length | 60 days, counting today | `ContributionStore.goalDaysShown` |
 | Review weeks to swipe through | 52, counting this one | `ContributionStore.reviewWeeksShown` |
 | Review graph minimum height | 5 tasks | `ContributionStore.reviewMinimumScale` |
 | "This week" for goal ranking | 7 days | ⏳ not in code yet (belongs on `GoalStore`) |
@@ -162,7 +166,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/users/get/{username}/{password}` | GET | (path) → `UserAuth` | Sign in |
 | `/users/update` | PUT (Bearer) | `{username}` or `{password}` → `UserPublic` | Rename, change password |
 | `/logs/heatmap` | GET (Bearer) | `?start_date&end_date` → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions, Review |
-| `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Contributions, one goal (repo only) |
+| `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Goal |
 | `/goals/create` | POST (Bearer) | `{title, description, deadline, status}` → `GoalPublic` | Add Goal (repo only) |
 | `/goals/getall` | GET (Bearer) | → `[GoalPublic]` | Today |
 | `/goals/get/{goal_id}` | GET (Bearer) | → `GoalPublic` | repo only |

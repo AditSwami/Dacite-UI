@@ -2,7 +2,7 @@
 //  GoalView.swift
 //  Dacite-UI
 //
-//  One goal, opened from Today: its title, its description and a timeline of its tasks,
+//  One goal, opened from Today: its title, a line of recent progress, its description and a timeline of its tasks,
 //  with buttons to edit the goal and add a task.
 //
 
@@ -21,8 +21,13 @@ struct GoalView: View {
                     .font(.largeTitle.bold())
                     .accessibilityAddTraits(.isHeader)
                     .listRowInsets(EdgeInsets())
+                GoalProgressLine(goalID: goal.id)
+                    // The list rounds the section's bottom corners; this keeps the line's ends clear of them.
+                    .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 20, trailing: 0))
             }
+            .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
+            .listSectionSpacing(0)
 
             Section {
                 Text(goal.description)

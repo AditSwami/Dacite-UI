@@ -16,6 +16,8 @@ final class ContributionStore {
     static let weeksShown = 20
     /// How many weeks Review can be swiped through, counting this one.
     static let reviewWeeksShown = 52
+    /// How many days a goal's progress line covers, counting today.
+    static let goalDaysShown = 60
     /// Review's graph is at least this many tasks tall, so a one-task day doesn't fill it.
     static let reviewMinimumScale = 5
     /// Every week Review can show, oldest first: 0 is this week, -1 the one before.
@@ -28,6 +30,9 @@ final class ContributionStore {
     private(set) var days: [ContributionDay] = []
     /// Ready to show when the last fetch failed.
     private(set) var errorMessage: String?
+
+    /// Days for each goal that has been opened, up to today. A goal that isn't here hasn't loaded.
+    private(set) var goalDays: [Goal.ID: [ContributionDay]] = [:]
 
     /// The week Review is showing, one of `reviewWeeks`.
     var reviewWeek = 0
@@ -61,6 +66,18 @@ final class ContributionStore {
             errorMessage = nil
         } catch {
             errorMessage = ErrorMessages.text(for: error, in: .general)
+        }
+    }
+
+    /// Fetches one goal's days for the line under its title.
+    func loadGoalDays(for goalID: Goal.ID) async {
+        let today = calendar.startOfDay(for: .now)
+        guard let start = calendar.date(byAdding: .day, value: 1 - Self.goalDaysShown, to: today) else { return }
+        do {
+            goalDays[goalID] = try await repo.goal(goalID, from: start, to: today).heatmap
+        } catch {
+            // TODO(Adit): expose a message with ErrorMessages.text(for:in:), sign out on a 401, and ignore the
+            // cancellation thrown when the user leaves the page early. Until then a failed fetch shows no line.
         }
     }
 
