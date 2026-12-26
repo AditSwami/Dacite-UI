@@ -10,6 +10,10 @@ import Observation
 
 @Observable @MainActor
 final class TaskStore {
+    /// Where the goal timeline's "Next 7 days" and "Next 30 days" groups end, in days from today.
+    static let soonDays = 7
+    static let laterDays = 30
+
     private(set) var tasks: [GoalTask] = []
     private(set) var completed: Set<GoalTask.ID> = []
     private(set) var errorMessage: String?
@@ -37,10 +41,34 @@ final class TaskStore {
         }
     }
 
-    /// A goal's tasks in the order the goal page shows them; nil until they have loaded.
-    func tasks(for goal: Goal) -> [GoalTask]? {
-        // TODO(Adit): order them for the timeline (soonest deadline first?). Placeholder: the server's order.
-        goalTasks[goal.id]
+    /// A goal's tasks grouped by when they're due, soonest first; nil until they have loaded. Empty groups are left out.
+    func taskGroups(for goal: Goal) -> [GoalTaskGroup]? {
+        guard let tasks = goalTasks[goal.id] else { return nil }
+        let sorted = tasks.sorted { $0.deadline < $1.deadline }
+        // Sorted by deadline, so the groups come out in order too.
+        return sorted.reduce(into: []) { groups, task in
+            let title = groupTitle(for: task.deadline)
+            if groups.last?.title == title {
+                groups[groups.count - 1].tasks.append(task)
+            } else {
+                groups.append(GoalTaskGroup(title: title, tasks: [task]))
+            }
+        }
+    }
+
+    /// The timeline heading a due date falls under, counted in calendar days from today.
+    private func groupTitle(for deadline: Date) -> String {
+        let calendar = Calendar.current
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now),
+                                           to: calendar.startOfDay(for: deadline)).day ?? 0
+        return switch days {
+        case ..<0: "Overdue"
+        case 0: "Today"
+        case 1: "Tomorrow"
+        case ...Self.soonDays: "Next \(Self.soonDays) days"
+        case ...Self.laterDays: "Next \(Self.laterDays) days"
+        default: "\(Self.laterDays)+ days"
+        }
     }
 
     /// Fetches every task of one goal.
@@ -74,10 +102,17 @@ final class TaskStore {
 
     /// True if the server saved the task.
     func create(_ form: TaskForm) async -> Bool {
-        // TODO(Adit): send it with `repo.create(gid:title:description:deadline:)`, with `isSaving` on
-        // meanwhile. Add the new task to `goalTasks` (and to `tasks` if it's due today), or set `saveError`
-        // with ErrorMessages.text(for:in:) and sign out on a 401. Until then Save does nothing.
-        false
+        defer { isSaving = false }
+        isSaving = true
+        do {
+            guard let goalID = form.goalID else { return false }
+            let res = try await repo.create(gid: goalID, title: form.title, description: form.description, deadline: form.deadline)
+            tasks.append(res)
+            return true
+        } catch {
+            saveError = ErrorMessages.generic
+            return false
+        }
     }
 
     func clearSaveError() { saveError = nil }

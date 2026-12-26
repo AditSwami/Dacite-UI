@@ -69,8 +69,8 @@ struct TodayView: View {
                 Section {
                     ForEach(tasks.tasks) { FocusRow(task: $0) }
                     if tasks.tasks.isEmpty {
-                        FrostedPlaceholder(message: tasks.errorMessage ?? "There are no tasks for today",
-                                           buttonTitle: "Add task", action: { showsAddTask = true }) {
+                        FrostedPlaceholder(message: tasks.errorMessage ?? "There are no tasks for today 🎉",
+                                           buttonTitle: "Add task", action: { showsAddTask = false }) {
                             VStack(spacing: 8) { ForEach(GoalTask.samples) { FocusRow(task: $0) } }
                                 .padding(16)
                         }

@@ -39,9 +39,9 @@ Not a feature: a screen (`App/TodayView.swift`) built from the Contributions, In
 Tasks features. Top to bottom:
 1. **Header** — native navigation bar: large "Today" title with the date (e.g. Friday, December 18) as its subtitle; collapses to an inline title on scroll. Archive button in the toolbar → Queue ⏳.
 2. **Contributions** — heat map of tasks completed, last 20 weeks, one column per week (Sun–Sat, no row labels).
-   Native glass chips above it: **All** plus each goal's short name. Picking a chip shows only that goal's activity.
+   Short month names (Sep, Oct…) run along the top, each over the week holding the 1st.
    A day is only what the server sends, `{date, count}`; its shade, "today" and "future" are worked out by
-   `ContributionStore`. ⏳ Picking a goal's chip doesn't narrow the map yet (`load()` always fetches all goals).
+   `ContributionStore`. It always covers all goals.
    If it can't be fetched, a random sample map shows behind frosted glass: "Could not pull contribution graph".
    Today's square is outlined; future days are faded. Legend ("Less … More") under the card.
 3. **Inbox is full** — shown **only when the inbox holds 10 suggestions**. Says how many wait in the
@@ -59,10 +59,13 @@ message and an **Add goal** / **Add task** button.
 Opened by tapping a goal in Today. Top to bottom:
 1. **Title** — the goal's title in large text at the top of the page (wraps, never cut off). **+** in the toolbar → Add Task with this goal picked; **Edit** → ⏳ placeholder.
 2. **Description** — the goal's description in a card.
-3. **Tasks** — a vertical timeline, one checkbox per task on a joined line: title, description (two lines at most),
-   due date (overdue is red). Tapping a task marks it done, tapping again undoes it. ⏳ Local only (`TaskStore.toggle`).
-   With no tasks: "No tasks available right now". From `/tasks/get/forGoal/{gid}`.
-   ⏳ Order and errors are stubs (`TaskStore.tasks(for:)`, `TaskStore.loadTasks(for:)`): a failed fetch keeps the spinner.
+3. **Tasks** — a vertical timeline grouped by when tasks are due: a heading (Overdue, Today, Tomorrow, Next 7 days,
+   Next 30 days, 30+ days; empty ones are left out, soonest first), then its tasks,
+   their checkboxes centered on each task and joined by a line that stops just before the next heading, with dividers between tasks in the same group. Each task: checkbox, title,
+   a small due-date tile (overdue is red) and a chevron. The checkbox marks it done, or not done again; tapping the rest
+   opens the task's page (⏳ placeholder).
+   ⏳ Local only (`TaskStore.toggle`). With no tasks: "No tasks available right now". From `/tasks/get/forGoal/{gid}`.
+   ⏳ Errors are a stub (`TaskStore.loadTasks(for:)`): a failed fetch keeps the spinner.
 
 ### Add Goal ⏳
 Opened from the **+** in Today's Goals header, or the **Add goal** button when there are no goals. Title and
@@ -104,8 +107,8 @@ shows the same completed-task counts as the heat map, one week at a time.
 Weekly review. Native large "Review" title with the week it covers as its subtitle
 (e.g. December 20 – 26), styled like Today's. Which week that is comes from `ContributionStore.reviewPeriod`
 (⏳ placeholder: Sun–Sat weeks).
-- **Week graph** — right under the title: one bar per day, with the number of tasks on the left-hand axis (no lines
-  across), from `/logs/heatmap`. Always five evenly spaced numbers above zero; on busier weeks they go up in bigger steps.
+- **Week graph** — right under the title: one bar per day, from `/logs/heatmap`. The left-hand axis shows one number, the busiest
+  day's task count, level with the top of its bar (no lines across). A week with no tasks shows no number.
   Swipe right for the previous week, left for the next; the dates in the subtitle follow. This week is the
   last one: swiping past it nudges the graph, with a haptic thud, and it springs back.
   ⏳ Errors aren't shown yet (`ContributionStore.loadReviewWeek()`): a week that can't be fetched shows no bars.
@@ -135,9 +138,10 @@ Top to bottom:
 |---|---|---|
 | Inbox capacity | 10 | `InboxStore.capacity` |
 | Active goals at once | 3 | `GoalStore.capacity` |
+| Goal timeline groups | 7 and 30 days | `TaskStore.soonDays`, `TaskStore.laterDays` |
 | Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
 | Review weeks to swipe through | 52, counting this one | `ContributionStore.reviewWeeksShown` |
-| Review graph minimum height, and how many numbers its axis shows above zero | 5 tasks | `ContributionStore.reviewMinimumScale` |
+| Review graph minimum height | 5 tasks | `ContributionStore.reviewMinimumScale` |
 | "This week" for goal ranking | 7 days | ⏳ not in code yet (belongs on `GoalStore`) |
 | Untouched-goal warning | behind pace and 5+ days idle | ⏳ not in code yet (belongs on `GoalStore`) |
 | Heat map shades | 0, 1, 2, 3–4, 5+ tasks | `ContributionStore.level(for:)` |
@@ -199,8 +203,7 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 
 ## Not done yet
 - Goals, tasks and inbox endpoints (Today and Inbox start empty; there is no sample data).
-- Contributions: `ContributionRepository` exists, but `ContributionStore.load()` doesn't call it yet; the
-  goal chips need goals with their backend id (an Int) to call `/logs/goalmap`.
+- Contributions: `ContributionRepository` exists, but `ContributionStore.load()` doesn't call it yet.
 - Accept/Dismiss only update local state.
 - Queue screen, task detail and edit goal screens, Add Task's same-day matching, the rest of the Review tab.
 - Renewing the access token when it expires while the app is open.

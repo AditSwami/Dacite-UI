@@ -17,7 +17,6 @@ final class ContributionStore {
     /// How many weeks Review can be swiped through, counting this one.
     static let reviewWeeksShown = 52
     /// Review's graph is at least this many tasks tall, so a one-task day doesn't fill it.
-    /// Also how many numbers its axis shows above zero.
     static let reviewMinimumScale = 5
     /// Every week Review can show, oldest first: 0 is this week, -1 the one before.
     /// Ends at 0, so a future week can never be reached.
@@ -112,6 +111,9 @@ final class ContributionStore {
 
     /// Tasks completed in one of `reviewWeeks`; nil until it has loaded.
     func reviewTotal(of week: Int) -> Int? { reviewDays[week]?.map(\.count).reduce(0, +) }
+
+    /// Tasks completed on the busiest day of one of `reviewWeeks`; 0 when there are none or it hasn't loaded.
+    func reviewPeak(of week: Int) -> Int { reviewDays[week]?.map(\.count).max() ?? 0 }
 
     /// Fetches the week Review is showing.
     func loadReviewWeek() async {

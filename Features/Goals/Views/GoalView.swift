@@ -40,6 +40,7 @@ struct GoalView: View {
             .daciteRows()
         }
         .daciteListStyle()
+        .environment(\.defaultMinListRowHeight, 0)   // the timeline sets its own spacing
         .navigationTitle(goal.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)

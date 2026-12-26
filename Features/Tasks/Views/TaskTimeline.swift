@@ -2,8 +2,8 @@
 //  TaskTimeline.swift
 //  Dacite-UI
 //
-//  The list rows for a goal's tasks, joined into a vertical timeline. Fetches them when it appears.
-//  TaskStore decides which tasks there are and their order.
+//  A goal's tasks as a vertical timeline, grouped by when they're due. Fetches them when it appears.
+//  TaskStore decides the groups and their order.
 //
 
 import SwiftUI
@@ -16,11 +16,11 @@ struct TaskTimeline: View {
         Group {
             if let error = store.goalTasksError {
                 MessageLabel(text: error)
-            } else if let tasks = store.tasks(for: goal) {
-                ForEach(tasks) { task in
-                    TaskTimelineRow(task: task, isFirst: task == tasks.first, isLast: task == tasks.last)
+            } else if let groups = store.taskGroups(for: goal) {
+                ForEach(groups) { group in
+                    TaskTimelineGroup(group: group, isFirst: group == groups.first, isLast: group == groups.last)
                 }
-                if tasks.isEmpty {
+                if groups.isEmpty {
                     Text("No tasks available right now")
                         .foregroundStyle(Theme.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 88)

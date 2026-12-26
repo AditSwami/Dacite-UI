@@ -17,6 +17,8 @@ struct ReviewView: View {
                 Section {
                     WeekPager()
                         .listRowInsets(EdgeInsets())
+                } header: {
+                    SectionHeader(title: "Weekly Contributions")
                 }
                 .daciteRows()
             }
