@@ -2,8 +2,8 @@
 //  GoalTaskRow.swift
 //  Dacite-UI
 //
-//  One task on a goal's page, in the same style as GoalRow: a checkbox that completes it, then a link
-//  that opens it, showing its title and due date.
+//  One task, on a goal's page and in Today's Focus, in the same style as GoalRow: a checkbox that completes it,
+//  then a link that opens it, showing its title, its due date and, if asked, the goal it's from.
 //
 
 import SwiftUI
@@ -12,6 +12,8 @@ struct GoalTaskRow: View {
     @Environment(TaskStore.self) private var store
     @Environment(SessionCoordinator.self) private var session
     let task: GoalTask
+    /// Shown in a tile under the due date. Leave it out where the goal is already clear.
+    var goalName: String? = nil
 
     var body: some View {
         let isDone = store.isDone(task)
@@ -38,6 +40,10 @@ struct GoalTaskRow: View {
                     Text(DueDateText.string(for: task.deadline))
                         .font(.subheadline)
                         .foregroundStyle(isOverdue ? Theme.badText : Theme.textSecondary)
+                    if let goalName {
+                        InfoTile(systemImage: "target", text: goalName, tint: Theme.accentText)
+                            .padding(.top, 4)
+                    }
                 }
             }
         }

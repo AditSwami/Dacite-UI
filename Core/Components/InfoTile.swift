@@ -25,6 +25,6 @@ struct InfoTile: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
         .background(tint.opacity(0.16), in: .capsule)
-        .fixedSize()
+        .fixedSize(horizontal: false, vertical: true)   // long text ends in "…" instead of running off the row
     }
 }

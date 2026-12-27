@@ -38,6 +38,7 @@ final class TaskStore {
     func loadTodaysTasks() async {
         do {
             tasks = try await repo.getTodaysTasks(from: .daysFromToday(0), to: .daysFromToday(1))
+            debugPrint(tasks)
             errorMessage = nil
         } catch {
             errorMessage = ErrorMessages.generic
@@ -48,6 +49,7 @@ final class TaskStore {
     func loadTasks(for goal: Goal) async {
         do {
             goalTasks[goal.id] = try await repo.getGoalsTasks(gid: goal.id)
+            debugPrint(goalTasks)
             goalTasksError = nil
         } catch {
             // TODO(Adit): set `goalTasksError` with ErrorMessages.text(for:in:), sign out on a 401, and ignore

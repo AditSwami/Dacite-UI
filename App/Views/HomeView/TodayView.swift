@@ -69,16 +69,18 @@ struct TodayView: View {
                 Section {
                     if let error = tasks.removeError { MessageLabel(text: error) }
                     ForEach(tasks.focusTasks) { task in
-                        FocusRow(task: task)
+                        GoalTaskRow(task: task, goalName: goals.shortName(for: task.gid))
                             .swipeActions {
                                 Button("Delete", systemImage: "trash", role: .destructive) { Task { await tasks.delete(task) } }
                                     .tint(Theme.bad)
                             }
-                            .listRowBackground(SwipeRowBackground())
+                            .listRowBackground(SwipeRowBackground(
+                                isFirst: task.id == tasks.focusTasks.first?.id && tasks.removeError == nil,   // the error sits above
+                                isLast: task.id == tasks.focusTasks.last?.id))
                     }
                     if tasks.focusTasks.isEmpty {
                         FrostedPlaceholder(message: tasks.errorMessage ?? "There are no tasks for today 🎉") {
-                            VStack(spacing: 8) { ForEach(GoalTask.samples) { FocusRow(task: $0) } }
+                            VStack(spacing: 8) { ForEach(GoalTask.samples) { GoalTaskRow(task: $0) } }
                                 .padding(16)
                         }
                         .listRowInsets(EdgeInsets())

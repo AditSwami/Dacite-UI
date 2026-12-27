@@ -95,4 +95,7 @@ final class GoalStore {
         // TODO(Adit): decide how a short name is made (the backend has no field for it). Placeholder: the title.
         goal.title
     }
+
+    /// The short name of the goal with this id; nil if it isn't loaded.
+    func shortName(for id: Goal.ID) -> String? { goals.first { $0.id == id }.map(shortName) }
 }
