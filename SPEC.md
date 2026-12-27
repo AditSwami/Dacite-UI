@@ -196,6 +196,9 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/tasks/undoComplete/{tid}` | PUT (Bearer) | → `Task`, not done again (its log is removed) | Today, Goal |
 | `/tasks/delete/{tid}` | DELETE (Bearer) | → `true` | Today, Goal |
 
+`Task` includes `removed_at`: when it was completed (`status` is true) or deleted (`status` is false), else null. The
+lists still return those tasks until the backend purges them, 5 minutes later. ⏳ The app reads it but doesn't use it yet.
+
 `UserAuth` = `{username, created_at, updated_at, access_token, refresh_token, token_type}`. Access tokens last
 1 hour, refresh tokens 30 days.
 `GET /users/get` with the refresh token as Bearer → `UserAuth` with new tokens.
