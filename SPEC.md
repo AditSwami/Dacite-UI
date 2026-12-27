@@ -36,7 +36,7 @@ next. Don't bundle unrequested cleanups or renames into a change; mention them a
 
 ### Today 🧪
 Not a feature: a screen (`App/TodayView.swift`) built from the Contributions, Inbox, Goals and
-Tasks features. Top to bottom:
+Tasks features. Pulling down reloads contributions, goals and today's tasks. Top to bottom:
 1. **Header** — native navigation bar: large "Today" title with the date (e.g. Friday, December 18) as its subtitle; collapses to an inline title on scroll. Archive button in the toolbar → Queue ⏳.
 2. **Contributions** — heat map of tasks completed, last 20 weeks, one column per week (Sun–Sat, no row labels).
    Short month names (Sep, Oct…) run along the top, each over the week holding the 1st.
@@ -64,10 +64,10 @@ With no goals or no tasks, that section shows samples behind frosted glass (`Fro
 message. Only Goals has a button, **Add goal**; tasks are added from a goal's page.
 
 ### Goal 🧪
-Opened by tapping a goal in Today. Top to bottom:
+Opened by tapping a goal in Today. Pulling down reloads its tasks and progress line. Top to bottom:
 1. **Title** — the goal's title in large text at the top of the page (wraps, never cut off). **+** in the toolbar → Add Task with this goal picked; **Edit** → ⏳ placeholder.
-2. **Date** — "Created Dec 20", or "Updated Dec 24" once the goal has been changed (`GoalStore.dateText(_:)`).
-3. **Description** — plain text under the date, no card or heading; left out when empty.
+2. **Due date** — "Due today", "Due Tue, Dec 22"… (`DueDateText`), in the same style as the date under "Today".
+3. **Description** — plain text under the date, in the same muted color, no card or heading; left out when empty.
 4. **Progress line** — a small accent-colored line with no axes: tasks completed for this goal per day over the last 60 days,
    from `/logs/goalmap`. Busy days are bright, quiet ones fade; nothing done yet is a flat line.
    ⏳ Errors are a stub (`ContributionStore.loadGoalDays(for:)`): a failed fetch shows no line.

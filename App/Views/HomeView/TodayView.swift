@@ -13,6 +13,7 @@ struct TodayView: View {
     @Environment(GoalStore.self) private var goals
     @Environment(TaskStore.self) private var tasks
     @Environment(InboxStore.self) private var inbox
+    @Environment(SessionCoordinator.self) private var session
     @State private var showsQueue = false
     @State private var showsAddGoal = false
 
@@ -73,6 +74,7 @@ struct TodayView: View {
                                 Button("Delete", systemImage: "trash", role: .destructive) { Task { await tasks.delete(task) } }
                                     .tint(Theme.bad)
                             }
+                            .listRowBackground(SwipeRowBackground())
                     }
                     if tasks.focusTasks.isEmpty {
                         FrostedPlaceholder(message: tasks.errorMessage ?? "There are no tasks for today 🎉") {
@@ -87,6 +89,7 @@ struct TodayView: View {
                 .daciteRows()
             }
             .daciteListStyle()
+            .refreshable { await session.loadAll() }
             .navigationTitle("Today")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {

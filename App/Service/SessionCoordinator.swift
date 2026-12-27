@@ -3,7 +3,7 @@
 //  Dacite-UI
 //
 //  Runs the steps that span several features: sign in or up, then load the user's goals,
-//  tasks and contributions together; sign out and clear them all;
+//  tasks and contributions together; load them again on a refresh; sign out and clear them all;
 //  complete or undo a task and update the contributions. Each store still only
 //  changes its own state; this class only calls their methods.
 //
@@ -45,6 +45,12 @@ final class SessionCoordinator {
         await contributions.load()
         await goals.getAll()
         await tasks.loadTodaysTasks()
+    }
+
+    /// Loads one goal's tasks and progress line again.
+    func reload(_ goal: Goal) async {
+        await tasks.loadTasks(for: goal)
+        await contributions.loadGoalDays(for: goal.id)
     }
 
     // MARK: - Tasks

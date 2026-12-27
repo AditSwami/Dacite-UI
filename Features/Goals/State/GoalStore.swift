@@ -90,13 +90,6 @@ final class GoalStore {
         true
     }
 
-    /// "Created Dec 20", or "Updated Dec 24" once the goal has been changed.
-    func dateText(_ goal: Goal) -> String {
-        let isUnchanged = goal.updatedAt == goal.createdAt
-        let date = isUnchanged ? goal.createdAt : goal.updatedAt
-        return (isUnchanged ? "Created " : "Updated ") + date.formatted(.dateTime.month(.abbreviated).day())
-    }
-
     /// One or two words for chips ("Dacite", "Yoopa").
     func shortName(_ goal: Goal) -> String {
         // TODO(Adit): decide how a short name is made (the backend has no field for it). Placeholder: the title.

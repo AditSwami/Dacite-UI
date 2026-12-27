@@ -29,6 +29,7 @@ struct GoalTaskSections: View {
                                 Button("Delete", systemImage: "trash", role: .destructive) { Task { await store.delete(task) } }
                                     .tint(Theme.bad)
                             }
+                            .listRowBackground(SwipeRowBackground())
                     }
                 } header: {
                     SectionHeader(title: group.title)

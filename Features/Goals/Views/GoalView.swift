@@ -2,15 +2,15 @@
 //  GoalView.swift
 //  Dacite-UI
 //
-//  One goal, opened from Today: its title, when it was created or last changed, its description, a line of
+//  One goal, opened from Today: its title, when it's due, its description, a line of
 //  recent progress and its tasks, with buttons to edit the goal and add a task.
 //
 
 import SwiftUI
 
 struct GoalView: View {
-    @Environment(GoalStore.self) private var goals
     @Environment(TaskStore.self) private var tasks
+    @Environment(SessionCoordinator.self) private var session
     let goal: Goal
     @State private var showsEditGoal = false
     @State private var showsAddTask = false
@@ -24,12 +24,12 @@ struct GoalView: View {
                         .font(.largeTitle.bold())
                         .foregroundStyle(Theme.textPrimary)
                         .accessibilityAddTraits(.isHeader)
-                    Text(goals.dateText(goal))
-                        .font(.subheadline)
+                    Text(DueDateText.string(for: goal.deadline))
+                        .font(.headline)
                         .foregroundStyle(Theme.textSecondary)
                     if !goal.description.isEmpty {
                         Text(goal.description)
-                            .foregroundStyle(Theme.textPrimary)
+                            .foregroundStyle(Theme.textSecondary)
                             .padding(.top, 8)
                     }
                 }
@@ -45,6 +45,7 @@ struct GoalView: View {
             GoalTaskSections(goal: goal)
         }
         .daciteListStyle()
+        .refreshable { await session.reload(goal) }
         .animation(.snappy, value: tasks.taskGroups(for: goal))
         .task(id: goal.id) { await tasks.loadTasks(for: goal) }
         .navigationTitle(goal.title)
