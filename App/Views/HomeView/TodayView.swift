@@ -108,7 +108,7 @@ struct TodayView: View {
                 }
             }
             .navigationDestination(for: Goal.self) { GoalView(goal: $0) }
-            .navigationDestination(for: GoalTask.self) { PlaceholderScreen(title: $0.title, systemImage: "checklist") }
+            .navigationDestination(for: GoalTask.self) { TaskView(task: $0) }
             .navigationDestination(isPresented: $showsQueue) { PlaceholderScreen(title: "Queue", systemImage: "archivebox") }
             .navigationDestination(isPresented: $showsAddGoal) { AddGoalView() }
             .animation(.snappy, value: inbox.isFull)

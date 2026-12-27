@@ -69,6 +69,11 @@ extension TaskStore {
 
     // MARK: - Per task
 
+    /// The task as the lists hold it now, for a page opened with an older copy. That copy, if no list has it.
+    func latest(_ task: GoalTask) -> GoalTask {
+        goalTasks[task.gid]?.first { $0.id == task.id } ?? tasks.first { $0.id == task.id } ?? task
+    }
+
     /// Just completed here, or sent by the server as done (`status` is true).
     func isDone(_ task: GoalTask) -> Bool { removal(of: task).map { $0.removal == .complete && !$0.isUndoing } ?? task.status }
 

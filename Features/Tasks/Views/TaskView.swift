@@ -1,0 +1,49 @@
+//
+//  TaskView.swift
+//  Dacite-UI
+//
+//  One task, opened from Today's Focus or a goal's page: its title, when it's due and its description,
+//  with a Done button that completes it. UndoBar puts it back.
+//
+
+import SwiftUI
+
+struct TaskView: View {
+    @Environment(TaskStore.self) private var store
+    @Environment(SessionCoordinator.self) private var session
+    /// As it was when the page was opened.
+    let task: GoalTask
+
+    var body: some View {
+        let task = store.latest(task)
+        let isDone = store.isDone(task)
+        List {
+            Section {
+                PageHeader(title: task.title, deadline: task.deadline, description: task.description,
+                           isOverdue: store.isOverdue(task))
+                    .listRowInsets(EdgeInsets())
+                if let error = store.removeError {
+                    MessageLabel(text: error)
+                        .listRowInsets(EdgeInsets(top: 20, leading: 0, bottom: 0, trailing: 0))
+                }
+                // In the page, not pinned to the bottom: UndoBar would cover it there.
+                Button {
+                    Task { await session.toggleTask(task) }
+                } label: {
+                    if isDone { Label("Completed", systemImage: "checkmark") } else { Text("Done") }
+                }
+                .buttonStyle(.primary)
+                .disabled(isDone)
+                // The list rounds the section's bottom corners; this keeps the button clear of them.
+                .listRowInsets(EdgeInsets(top: 24, leading: 0, bottom: 28, trailing: 0))
+            }
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+        }
+        .daciteListStyle()
+        .animation(.snappy, value: isDone)
+        .navigationTitle(task.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
+    }
+}
