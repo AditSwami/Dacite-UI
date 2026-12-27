@@ -50,7 +50,7 @@ Tasks features. Pulling down reloads contributions, goals and today's tasks. Top
    by longest time since last worked on. Each row: title, done/total, progress bar, due date, on/behind
    pace. A goal that is behind pace and has had no task done for 5+ days shows a small red
    "Untouched for N days" warning. On-pace goals never show it.
-5. **Focus** — today's tasks, in the same rows as a goal's page plus a tile naming the goal each is from. Checkbox completes a task (haptic); overdue tasks are red.
+5. **Focus** — today's tasks, in the same rows as a goal's page, but with the due date and the goal each is from as two tiles side by side. Checkbox completes a task (haptic); overdue tasks are red.
    Completing draws a line through the title; swiping a task left deletes it. Either can be undone for 5 minutes, from the
    bar above the tab bar or by tapping the checkbox again; leaving the app ends that time early.
    - **Completing** tells the server at once and counts in the contributions (heat map, goal line, Review). Undoing calls
