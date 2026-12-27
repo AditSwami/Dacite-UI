@@ -94,7 +94,7 @@ rules in `GoalForm` are stubs.
 ### Add Task ⏳
 Opened from the **+** on a goal's page (that goal starts picked). Looks like Add Goal: title and description with
 their own headers, then the due date (date only) and the goal it's for.
-**Same day** lists the other tasks, from every goal, due on the chosen date (`/tasks/get/forGoal/{gid}` for each goal).
+**Same day** lists the other tasks, from every goal, due on the chosen date, styled like Focus tasks but with only the title and a tile naming the goal (`/tasks/get/forGoal/{gid}` for each goal).
 **Save** is at the bottom.
 
 ⏳ Save doesn't send anything yet: `TaskStore.create(_:)` and the field rules in `TaskForm` are stubs.
