@@ -181,7 +181,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/goals/get/{goal_id}` | GET (Bearer) | → `GoalPublic` | repo only |
 | `/goals/update` | PUT (Bearer) | `{id}` + any of `title, description, deadline, status` → `GoalPublic` | repo only |
 | `/goals/delete/{goal_id}` | DELETE (Bearer) | → `true` | repo only |
-| `/tasks/get/todays` | GET (Bearer) | → `[Task]` | Today |
+| `/tasks/get/todays` | GET (Bearer) | `?start&end` (the phone's day, in UTC) → `[Task]` | Today |
 | `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | Goal, Add Task |
 | `/tasks/create` | POST (Bearer) | `{gid, title, description?, deadline}` → `Task` | repo only |
 | `/tasks/update` | PUT (Bearer) | `{id}` + any of `title, description, status, deadline` → `Task` | repo only |

@@ -37,7 +37,7 @@ final class TaskStore {
 
     func loadTodaysTasks() async {
         do {
-            tasks = try await repo.getTodaysTasks()
+            tasks = try await repo.getTodaysTasks(from: .daysFromToday(0), to: .daysFromToday(1))
             errorMessage = nil
         } catch {
             errorMessage = ErrorMessages.generic
