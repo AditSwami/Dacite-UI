@@ -3,7 +3,7 @@
 //  Dacite-UI
 //
 //  One task, opened from Today's Focus or a goal's page: its title, when it's due and its description,
-//  with a Done button that completes it. UndoBar puts it back.
+//  with a Done button that completes it and an Edit button. UndoBar puts a completed task back.
 //
 
 import SwiftUI
@@ -13,6 +13,7 @@ struct TaskView: View {
     @Environment(SessionCoordinator.self) private var session
     /// As it was when the page was opened.
     let task: GoalTask
+    @State private var showsEdit = false
 
     var body: some View {
         let task = store.latest(task)
@@ -45,5 +46,13 @@ struct TaskView: View {
         .navigationTitle(task.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Edit") { showsEdit = true }
+                    .disabled(isDone)   // the backend refuses changes to a completed task
+                    .accessibilityLabel("Edit task")
+            }
+        }
+        .navigationDestination(isPresented: $showsEdit) { EditTaskView(task: task) }
     }
 }

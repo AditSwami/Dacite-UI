@@ -27,7 +27,7 @@ final class TaskStore {
     /// Ready to show when the last fetch of a goal's tasks failed.
     private(set) var goalTasksError: String?
     private(set) var isSaving = false
-    /// Ready-to-show text for the Add Task screen.
+    /// Ready-to-show text for the Add Task and Edit Task screens.
     private(set) var saveError: String?
     private let repo: TaskRepository
 
@@ -61,7 +61,7 @@ final class TaskStore {
         for goal in goals { await loadTasks(for: goal) }
     }
 
-    // MARK: - Adding
+    // MARK: - Adding and editing
 
     func canSave(_ form: TaskForm) -> Bool { form.isValid && !isSaving }
 
@@ -78,6 +78,15 @@ final class TaskStore {
             saveError = ErrorMessages.generic
             return false
         }
+    }
+
+    /// True if the server saved the changes.
+    func update(_ task: GoalTask, with form: TaskForm) async -> Bool {
+        // TODO(Adit): send the title, description and deadline with `repo.update(id:...)`, then pass the task it
+        // answers with to `replace(_:)` so every list and the task's page show it. Set `isSaving` while it runs,
+        // and `saveError` with ErrorMessages.text(for:in:) if it fails.
+        // Placeholder: sends nothing, so Save leaves the screen open.
+        false
     }
 
     func clearSaveError() { saveError = nil }

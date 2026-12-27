@@ -83,7 +83,13 @@ Opened by tapping a task in Today's Focus or on a goal's page. Laid out like the
 (`PageHeader`): title in large text, due date (red when overdue), then the description, left out when empty.
 **Done**, under the description, completes the task as in Today's Focus and then reads "Completed", greyed out; the
 undo bar puts the task back. If completing fails, the reason shows above the button.
-⏳ Editing the task isn't built yet.
+**Edit** in the toolbar → Edit Task; greyed out once the task is completed, because the backend refuses the change.
+
+### Edit Task ⏳
+Opened from **Edit** on a task's page, filled in with what the task has now. Looks like Add Task: title, description
+and due date (date only), with **Save** at the bottom.
+⏳ Save doesn't send anything yet: `TaskStore.update(_:with:)` and the field rules in `TaskForm` are stubs.
+⏳ Changing the task's goal isn't possible: `/tasks/update` doesn't accept `gid`.
 
 ### Add Goal ⏳
 Opened from the **+** in Today's Goals header, or the **Add goal** button when there are no goals. Title and
@@ -229,7 +235,7 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 - Goals, tasks and inbox endpoints (Today and Inbox start empty; there is no sample data).
 - Contributions: `ContributionRepository` exists, but `ContributionStore.load()` doesn't call it yet.
 - Accept/Dismiss only update local state.
-- Queue screen, editing a task, the edit goal screen, the rest of the Review tab.
+- Queue screen, saving an edited task, the edit goal screen, the rest of the Review tab.
 - Renewing the access token when it expires while the app is open.
 - Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
 - MCP Connections screen; notifications are allowed but nothing is scheduled yet.

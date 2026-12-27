@@ -2,7 +2,7 @@
 //  TaskForm.swift
 //  Dacite-UI
 //
-//  What's typed on the Add Task screen and the rules for it. TaskStore sends it.
+//  What's typed on the Add Task and Edit Task screens and the rules for it. TaskStore sends it.
 //
 
 import Foundation
@@ -18,6 +18,14 @@ final class TaskForm {
 
     init(goalID: Goal.ID? = nil) {
         self.goalID = goalID
+    }
+
+    /// Starts with what the task already has, for editing it.
+    init(task: GoalTask) {
+        title = task.title
+        description = task.description ?? ""
+        deadline = task.deadline
+        goalID = task.gid
     }
 
     /// Shown under the fields before anything is sent. Nil when there's nothing to say.
