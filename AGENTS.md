@@ -25,7 +25,13 @@ whether a sheet is open), layout math, and formatting a value for display.
 
 ## Files
 - **One view per file.** The file is named after the view.
-- **No file over 200 lines.** Views should usually be well under 100. Split by extracting a subview into its own file.
+- **One kind of job per file.** Every function in a file serves the same purpose (loading and changing data, working out
+  what screens show, talking to one set of endpoints…). When a type does more than one kind of job, give each its own
+  file as an extension named `Type+Purpose.swift` (`TaskStore+Display.swift`).
+- **Split by purpose, not by length.** There is no line limit: a file may go over 200 lines if it still does one job.
+- **Encapsulate and keep things modular.** Break work into small, self-contained pieces with one clear responsibility.
+  Keep everything `private` (or `private(set)`) unless another file needs it, and expose the smallest interface that works.
+  In views, extract a subview into its own file once a part stands on its own.
 - **One type per file, in the folder for its purpose.** Every plain struct or enum that holds data (request bodies,
   responses, counts, modes, options) gets its own file in a `Models/` folder: `Features/<F>/Models`, `App/Models` or
   `Core/<Area>/Models`. Never declare one inside a repository, store, form, view or client, not even as `private`.
