@@ -69,7 +69,7 @@ Opened by tapping a goal in Today. Pulling down reloads its tasks and progress l
 2. **Due date** — "Due today", "Due Tue, Dec 22"… (`DueDateText`), in the same style as the date under "Today".
 3. **Description** — plain text under the date, in the same muted color, no card or heading; left out when empty.
 4. **Progress line** — a small accent-colored line with no axes: tasks completed for this goal per day over the last 60 days,
-   from `/logs/goalmap`. Busy days are bright, quiet ones fade; nothing done yet is a flat line.
+   from `/logs/goalmap`. Busy days are bright, quiet ones fade; nothing done yet is a flat line. The line runs on a little past both ends and fades away; real days are never faded.
    ⏳ Errors are a stub (`ContributionStore.loadGoalDays(for:)`): a failed fetch shows no line.
 5. **Tasks** — one card per stretch of time, styled like Today's Goals: Overdue, Today, Tomorrow, Next 7 days,
    Next 30 days, 30+ days (empty ones are left out, soonest first). There is no "Tasks" heading. Each task: checkbox,
