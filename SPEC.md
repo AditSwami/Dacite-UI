@@ -61,7 +61,7 @@ Tasks features. Top to bottom:
    - Tasks the server sends as already done are hidden.
 
 With no goals or no tasks, that section shows samples behind frosted glass (`FrostedPlaceholder`) with a
-message and an **Add goal** / **Add task** button.
+message. Only Goals has a button, **Add goal**; tasks are added from a goal's page.
 
 ### Goal 🧪
 Opened by tapping a goal in Today. Top to bottom:

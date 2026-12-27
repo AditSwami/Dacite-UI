@@ -15,7 +15,6 @@ struct TodayView: View {
     @Environment(InboxStore.self) private var inbox
     @State private var showsQueue = false
     @State private var showsAddGoal = false
-    @State private var showsAddTask = false
 
     var body: some View {
         NavigationStack {
@@ -76,8 +75,7 @@ struct TodayView: View {
                             }
                     }
                     if tasks.focusTasks.isEmpty {
-                        FrostedPlaceholder(message: tasks.errorMessage ?? "There are no tasks for today 🎉",
-                                           buttonTitle: "Add task", action: { showsAddTask = false }) {
+                        FrostedPlaceholder(message: tasks.errorMessage ?? "There are no tasks for today 🎉") {
                             VStack(spacing: 8) { ForEach(GoalTask.samples) { FocusRow(task: $0) } }
                                 .padding(16)
                         }
@@ -108,7 +106,6 @@ struct TodayView: View {
             .navigationDestination(for: GoalTask.self) { PlaceholderScreen(title: $0.title, systemImage: "checklist") }
             .navigationDestination(isPresented: $showsQueue) { PlaceholderScreen(title: "Queue", systemImage: "archivebox") }
             .navigationDestination(isPresented: $showsAddGoal) { AddGoalView() }
-            .navigationDestination(isPresented: $showsAddTask) { AddTaskView() }
             .animation(.snappy, value: inbox.isFull)
             .animation(.snappy, value: tasks.focusTasks)
             .sensoryFeedback(.success, trigger: tasks.removed.count) { old, new in new > old }

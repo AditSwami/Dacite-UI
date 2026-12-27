@@ -9,8 +9,10 @@
 import Foundation
 
 extension TaskStore {
-    /// Today's tasks as shown.
-    var focusTasks: [GoalTask] { tasks.filter(isShown) }
+    /// Today's tasks as shown: only the ones due today, by the phone's calendar.
+    var focusTasks: [GoalTask] {
+        tasks.filter { isShown($0) && Calendar.current.isDateInToday($0.deadline) }
+    }
 
     /// The newest removal that can still be undone.
     var undoable: RemovedTask? { removed.last(where: \.canUndo) }
