@@ -34,7 +34,6 @@ extension TaskStore {
 
     /// The heading a due date falls under, counted in calendar days from today.
     private func groupTitle(for deadline: Date) -> String {
-        debugPrint(focusTasks)
         let calendar = Calendar.current
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now),
                                            to: calendar.startOfDay(for: deadline)).day ?? 0

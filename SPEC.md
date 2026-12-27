@@ -50,7 +50,7 @@ Tasks features. Pulling down reloads contributions, goals and today's tasks. Top
    by longest time since last worked on. Each row: title, done/total, progress bar, due date, on/behind
    pace. A goal that is behind pace and has had no task done for 5+ days shows a small red
    "Untouched for N days" warning. On-pace goals never show it.
-5. **Focus** — today's tasks, in the same rows as a goal's page plus a tile naming the goal each is from. Checkbox completes a task (haptic); overdue tasks are red.
+5. **Focus** — today's tasks, in the same rows as a goal's page, but with the due date and the goal each is from as two tiles side by side. Checkbox completes a task (haptic); overdue tasks are red.
    Completing draws a line through the title; swiping a task left deletes it. Either can be undone for 5 minutes, from the
    bar above the tab bar or by tapping the checkbox again; leaving the app ends that time early.
    - **Completing** tells the server at once and counts in the contributions (heat map, goal line, Review). Undoing calls
@@ -69,7 +69,7 @@ Opened by tapping a goal in Today. Pulling down reloads its tasks and progress l
 2. **Due date** — "Due today", "Due Tue, Dec 22"… (`DueDateText`), in the same style as the date under "Today".
 3. **Description** — plain text under the date, in the same muted color, no card or heading; left out when empty.
 4. **Progress line** — a small accent-colored line with no axes: tasks completed for this goal per day over the last 60 days,
-   from `/logs/goalmap`. Busy days are bright, quiet ones fade; nothing done yet is a flat line.
+   from `/logs/goalmap`. Busy days are bright, quiet ones fade; nothing done yet is a flat line. The line runs on a little past both ends and fades away; real days are never faded.
    ⏳ Errors are a stub (`ContributionStore.loadGoalDays(for:)`): a failed fetch shows no line.
 5. **Tasks** — one card per stretch of time, styled like Today's Goals: Overdue, Today, Tomorrow, Next 7 days,
    Next 30 days, 30+ days (empty ones are left out, soonest first). There is no "Tasks" heading. Each task: checkbox,

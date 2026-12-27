@@ -3,7 +3,7 @@
 //  Dacite-UI
 //
 //  One task, on a goal's page and in Today's Focus, in the same style as GoalRow: a checkbox that completes it,
-//  then a link that opens it, showing its title, its due date and, if asked, the goal it's from.
+//  then a link that opens it, showing its title and due date. Given a goal's name, both are shown as tiles.
 //
 
 import SwiftUI
@@ -12,7 +12,7 @@ struct GoalTaskRow: View {
     @Environment(TaskStore.self) private var store
     @Environment(SessionCoordinator.self) private var session
     let task: GoalTask
-    /// Shown in a tile under the due date. Leave it out where the goal is already clear.
+    /// Shown in a tile next to the due date, which becomes a tile too. Leave it out where the goal is already clear.
     var goalName: String? = nil
 
     var body: some View {
@@ -37,12 +37,19 @@ struct GoalTaskRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     TaskTitle(title: task.title, isDone: isDone)
                         .font(.headline)
-                    Text(DueDateText.string(for: task.deadline))
-                        .font(.subheadline)
-                        .foregroundStyle(isOverdue ? Theme.badText : Theme.textSecondary)
+                    let dueDate = DueDateText.string(for: task.deadline)
+                    let dueTint = isOverdue ? Theme.badText : Theme.textSecondary
                     if let goalName {
-                        InfoTile(systemImage: "target", text: goalName, tint: Theme.accentText)
-                            .padding(.top, 4)
+                        HStack(spacing: 6) {
+                            InfoTile(systemImage: "calendar", text: dueDate, tint: dueTint)
+                                .layoutPriority(1)   // a long goal name is cut short, never the date
+                            InfoTile(systemImage: "target", text: goalName, tint: Theme.accentText)
+                        }
+                        .padding(.top, 4)
+                    } else {
+                        Text(dueDate)
+                            .font(.subheadline)
+                            .foregroundStyle(dueTint)
                     }
                 }
             }
