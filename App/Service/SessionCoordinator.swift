@@ -4,7 +4,7 @@
 //
 //  Runs the steps that span several features: sign in or up, then load the user's goals,
 //  tasks and contributions together; sign out and clear them all;
-//  complete a task and count it in the contributions. Each store still only
+//  complete or undo a task and update the contributions. Each store still only
 //  changes its own state; this class only calls their methods.
 //
 
@@ -52,9 +52,15 @@ final class SessionCoordinator {
     /// Completes the task and counts it in the contributions once the server has logged it.
     /// A task that was just completed is put back instead.
     func toggleTask(_ task: GoalTask) async {
-        guard !tasks.isDone(task) else { return tasks.undo(task) }
+        guard !tasks.isDone(task) else { return await undoTask(task) }
         guard let log = await tasks.complete(task) else { return }   // TaskStore already shows why it failed
         contributions.addLog(log, for: task.gid)
+    }
+
+    /// Puts back a task that was just completed or deleted, and takes a completed one back out of the contributions.
+    func undoTask(_ task: GoalTask) async {
+        guard let log = await tasks.undo(task) else { return }
+        contributions.addLog(ContributionDay(date: log.date, count: -log.count), for: task.gid)
     }
 
     // MARK: - Sign out

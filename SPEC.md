@@ -52,9 +52,13 @@ Tasks features. Top to bottom:
    "Untouched for N days" warning. On-pace goals never show it.
 5. **Focus** — today's tasks. Checkbox completes a task (haptic); overdue tasks are red.
    Completing draws a line through the title; swiping a task left deletes it. Either can be undone for 5 seconds, from the
-   bar above the tab bar or by tapping the checkbox again. Only then is the server told (it deletes the task, so there is
-   no undo after that); leaving the app tells it at once. Once it confirms, a completed task leaves the list and counts in
-   the contributions (heat map, goal line, Review). If that fails the task is put back, with the reason shown.
+   bar above the tab bar or by tapping the checkbox again; leaving the app ends that time early.
+   - **Completing** tells the server at once and counts in the contributions (heat map, goal line, Review). Undoing calls
+     `/tasks/undoComplete/{tid}` and takes it back out; if that fails the task stays done, with the reason shown and
+     another 5 seconds to retry. After that the task leaves the list.
+   - **Deleting** tells the server only once the 5 seconds are up, because the server can't undo it.
+   - If completing or deleting fails, the task is put back, with the reason shown.
+   - Tasks the server sends as already done are hidden.
 
 With no goals or no tasks, that section shows samples behind frosted glass (`FrostedPlaceholder`) with a
 message and an **Add goal** / **Add task** button.
@@ -181,7 +185,8 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | Goal, Add Task |
 | `/tasks/create` | POST (Bearer) | `{gid, title, description?, deadline}` → `Task` | repo only |
 | `/tasks/update` | PUT (Bearer) | `{id}` + any of `title, description, status, deadline` → `Task` | repo only |
-| `/tasks/complete/{task_id}` | POST (Bearer) | → `{date, count: 1}`, the day it was logged under (the task is deleted) | Today, Goal |
+| `/tasks/complete/{task_id}` | POST (Bearer) | → `{date, count: 1}`, the day it was logged under (the task is marked done, and deleted for good after 5 minutes) | Today, Goal |
+| `/tasks/undoComplete/{tid}` | PUT (Bearer) | → `Task`, not done again (its log is removed) | Today, Goal |
 | `/tasks/delete/{tid}` | DELETE (Bearer) | → `true` | Today, Goal |
 
 `UserAuth` = `{username, created_at, updated_at, access_token, refresh_token, token_type}`. Access tokens last

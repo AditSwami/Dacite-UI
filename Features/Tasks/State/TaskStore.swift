@@ -13,15 +13,18 @@ final class TaskStore {
     /// Where the goal page's "Next 7 days" and "Next 30 days" groups end, in days from today.
     static let soonDays = 7
     static let laterDays = 30
-    /// How long a completed or deleted task can be put back before the server is told.
+    /// How long a completed or deleted task can be put back.
     static let undoTime: Duration = .seconds(5)
 
     private(set) var tasks: [GoalTask] = []
-    /// Tasks just completed or deleted, newest last, until the server confirms.
+    /// Tasks just completed or deleted, newest last, until they can't be undone and the server has confirmed.
     private(set) var removed: [RemovedTask] = []
+    /// The time left to undo each one.
     @ObservationIgnored private var waits: [RemovedTask.ID: Task<Void, Error>] = [:]
+    /// The request that completed each one, so undoing can wait for its answer.
+    @ObservationIgnored private var completions: [RemovedTask.ID: Task<ContributionDay, Error>] = [:]
     private(set) var errorMessage: String?
-    /// Ready to show when the last task couldn't be completed or deleted.
+    /// Ready to show when the last task couldn't be completed, deleted or undone.
     private(set) var removeError: String?
     /// Every task of each goal that has been opened. A goal that isn't here hasn't loaded.
     private(set) var goalTasks: [Goal.ID: [GoalTask]] = [:]
@@ -36,45 +39,12 @@ final class TaskStore {
         self.repo = repo
     }
 
-    /// Today's tasks as shown: without the ones just deleted.
-    var focusTasks: [GoalTask] { tasks.filter { !isRemoved($0, by: .delete) } }
-
     func loadTodaysTasks() async {
         do {
             tasks = try await repo.getTodaysTasks()
             errorMessage = nil
         } catch {
             errorMessage = ErrorMessages.generic
-        }
-    }
-
-    /// A goal's tasks grouped by when they're due, soonest first; nil until they have loaded. Empty groups are left out.
-    func taskGroups(for goal: Goal) -> [GoalTaskGroup]? {
-        guard let tasks = goalTasks[goal.id] else { return nil }
-        let sorted = tasks.filter { !isRemoved($0, by: .delete) }.sorted { $0.deadline < $1.deadline }
-        // Sorted by deadline, so the groups come out in order too.
-        return sorted.reduce(into: []) { groups, task in
-            let title = groupTitle(for: task.deadline)
-            if groups.last?.title == title {
-                groups[groups.count - 1].tasks.append(task)
-            } else {
-                groups.append(GoalTaskGroup(title: title, tasks: [task]))
-            }
-        }
-    }
-
-    /// The heading a due date falls under, counted in calendar days from today.
-    private func groupTitle(for deadline: Date) -> String {
-        let calendar = Calendar.current
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now),
-                                           to: calendar.startOfDay(for: deadline)).day ?? 0
-        return switch days {
-        case ..<0: "Overdue"
-        case 0: "Today"
-        case 1: "Tomorrow"
-        case ...Self.soonDays: "Next \(Self.soonDays) days"
-        case ...Self.laterDays: "Next \(Self.laterDays) days"
-        default: "\(Self.laterDays)+ days"
         }
     }
 
@@ -97,14 +67,6 @@ final class TaskStore {
 
     // MARK: - Adding
 
-    /// The tasks of every goal due the same day as `day`; nil while that can't be worked out.
-    func tasks(dueOn day: Date) -> [GoalTask]? {
-        // TODO(Adit): from `goalTasks`, keep the ones due on `day` (Calendar's isDate(_:inSameDayAs:)) and
-        // pick their order. Decide if done tasks count. Return nil until every goal has loaded, so the
-        // page doesn't say a day is free when it isn't. Placeholder: always nil.
-        nil
-    }
-
     func canSave(_ form: TaskForm) -> Bool { form.isValid && !isSaving }
 
     /// True if the server saved the task.
@@ -124,69 +86,110 @@ final class TaskStore {
 
     func clearSaveError() { saveError = nil }
 
-    // MARK: - Per task
-
-    func isDone(_ task: GoalTask) -> Bool { isRemoved(task, by: .complete) }
-
-    func isOverdue(_ task: GoalTask) -> Bool { !isDone(task) && DueDateText.isOverdue(task.deadline) }
-
-    private func isRemoved(_ task: GoalTask, by removal: TaskRemoval) -> Bool {
-        removed.contains { $0.task.id == task.id && $0.removal == removal }
-    }
-
     // MARK: - Completing and deleting
 
-    /// The newest removal that can still be undone.
-    var undoable: RemovedTask? { removed.last { !$0.isSending } }
-
-    /// Ticks the task, then tells the server once it's too late to undo.
-    /// Returns the day to add to the contributions, or nil if it was undone or failed.
+    /// Ticks the task and tells the server right away. The task leaves the lists once it's too late to undo.
+    /// Returns the day to add to the contributions, or nil if it failed.
     func complete(_ task: GoalTask) async -> ContributionDay? {
-        await remove(task, by: .complete) { try await self.repo.complete(id: task.id) }
+        guard let entry = startRemoving(task, by: .complete) else { return nil }
+        let request = Task { try await repo.complete(id: task.id) }
+        completions[entry.id] = request
+        do {
+            let log = try await request.value
+            Task { await finishCompleting(entry) }
+            return log
+        } catch {
+            putBack(entry, error: error)
+            return nil
+        }
     }
 
     /// Hides the task, then tells the server once it's too late to undo.
     func delete(_ task: GoalTask) async {
-        _ = await remove(task, by: .delete) { try await self.repo.delete(id: task.id) }
+        guard let entry = startRemoving(task, by: .delete), await undoTimeRanOut(for: entry) else { return }
+        change(entry) { $0.isSending = true }
+        do {
+            try await repo.delete(id: task.id)
+            drop(entry)
+        } catch {
+            putBack(entry, error: error)
+        }
     }
 
-    /// Puts back a task that was just completed or deleted. Does nothing once the server is being told.
-    func undo(_ task: GoalTask) {
-        guard let index = removed.firstIndex(where: { $0.task.id == task.id && !$0.isSending }) else { return }
-        waits[removed.remove(at: index).id]?.cancel()
+    /// Puts back a task that was just completed or deleted. The server is told if it was completed; if that
+    /// fails, the task stays done. Returns the day to take back out of the contributions, if there is one.
+    func undo(_ task: GoalTask) async -> ContributionDay? {
+        guard let entry = removal(of: task), entry.canUndo else { return nil }
+        removeError = nil
+        guard entry.removal == .complete else {   // the server doesn't know about a deletion yet
+            putBack(entry)
+            return nil
+        }
+        change(entry) { $0.isUndoing = true }
+        waits[entry.id]?.cancel()
+        // If completing failed there's nothing to undo, and `complete` puts the task back.
+        guard let log = try? await completions[entry.id]?.value else { return nil }
+        do {
+            let restored = try await repo.undoComplete(id: task.id)
+            tasks = tasks.map { $0.id == restored.id ? restored : $0 }
+            goalTasks[task.gid] = goalTasks[task.gid]?.map { $0.id == restored.id ? restored : $0 }
+            putBack(entry)
+            return log
+        } catch {
+            change(entry) { $0.isUndoing = false }
+            removeError = ErrorMessages.text(for: error, in: .general)
+            Task { await finishCompleting(entry) }   // time to try again
+            return nil
+        }
     }
 
-    /// Tells the server about every removal now, and returns once it has answered.
+    /// Ends the time to undo for every task, and returns once the server has answered.
     func finishRemovals() async {
-        waits.values.forEach { $0.cancel() }
-        while !removed.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
+        while !removed.isEmpty {
+            waits.values.forEach { $0.cancel() }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
     }
 
-    /// Keeps the task in `removed` while it can be undone, then sends it and drops it from every list.
-    /// If sending fails, the task goes back to how it was and `removeError` says why.
-    private func remove<T>(_ task: GoalTask, by removal: TaskRemoval, send: () async throws -> T) async -> T? {
-        guard !removed.contains(where: { $0.task.id == task.id }) else { return nil }
+    /// Nil if the task is already being completed or deleted.
+    private func startRemoving(_ task: GoalTask, by removal: TaskRemoval) -> RemovedTask? {
+        guard self.removal(of: task) == nil else { return nil }
         let entry = RemovedTask(task: task, removal: removal)
         removed.append(entry)
         removeError = nil
+        return entry
+    }
 
-        // Cancelled early by `undo` (which also takes it out of `removed`) or `finishRemovals`.
+    private func finishCompleting(_ entry: RemovedTask) async {
+        if await undoTimeRanOut(for: entry) { drop(entry) }
+    }
+
+    /// Waits out `undoTime`, or less if `finishRemovals` cuts it short. False if the task was undone.
+    private func undoTimeRanOut(for entry: RemovedTask) async -> Bool {
+        guard removed.contains(where: { $0.id == entry.id && $0.canUndo }) else { return false }
         let wait = Task { try await Task.sleep(for: Self.undoTime) }
         waits[entry.id] = wait
         _ = await wait.result
-        waits[entry.id] = nil
+        return removed.contains { $0.id == entry.id && $0.canUndo }
+    }
 
-        guard let index = removed.firstIndex(where: { $0.id == entry.id }) else { return nil }   // undone
-        removed[index].isSending = true
-        defer { removed.removeAll { $0.id == entry.id } }
-        do {
-            let answer = try await send()
-            tasks.removeAll { $0.id == task.id }
-            goalTasks[task.gid]?.removeAll { $0.id == task.id }
-            return answer
-        } catch {
-            removeError = ErrorMessages.text(for: error, in: .general)
-            return nil
-        }
+    private func change(_ entry: RemovedTask, _ update: (inout RemovedTask) -> Void) {
+        guard let index = removed.firstIndex(where: { $0.id == entry.id }) else { return }
+        update(&removed[index])
+    }
+
+    /// Takes the task out of every list for good.
+    private func drop(_ entry: RemovedTask) {
+        tasks.removeAll { $0.id == entry.task.id }
+        goalTasks[entry.task.gid]?.removeAll { $0.id == entry.task.id }
+        putBack(entry)
+    }
+
+    /// Forgets the removal, so the task shows as it was if it's still in a list.
+    private func putBack(_ entry: RemovedTask, error: Error? = nil) {
+        removed.removeAll { $0.id == entry.id }
+        waits.removeValue(forKey: entry.id)?.cancel()
+        completions[entry.id] = nil
+        if let error { removeError = ErrorMessages.text(for: error, in: .general) }
     }
 }

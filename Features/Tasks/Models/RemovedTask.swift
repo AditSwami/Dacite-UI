@@ -12,6 +12,10 @@ struct RemovedTask: Identifiable, Hashable {
     let id = UUID()
     let task: GoalTask
     let removal: TaskRemoval
-    /// The server is being told, so it's too late to undo.
+    /// The server is being told to delete it, so it's too late to undo.
     var isSending = false
+    /// The server is being told to undo it.
+    var isUndoing = false
+
+    var canUndo: Bool { !isSending && !isUndoing }
 }

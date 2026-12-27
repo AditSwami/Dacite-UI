@@ -36,10 +36,16 @@ struct TaskRepository {
                                                status: status, deadline: deadline))
     }
 
-    /// POST /tasks/complete/{task_id}. The backend logs the task, deletes it, and answers with the day
-    /// it was logged under and a count of 1.
+    /// POST /tasks/complete/{task_id}. The backend logs the task, marks it done, and answers with the day
+    /// it was logged under and a count of 1. It can be undone until the backend deletes it for good (5 minutes).
     func complete(id: Int) async throws -> ContributionDay {
         try await client.send("tasks/complete/\(id)", method: .post)
+    }
+
+    /// PUT /tasks/undoComplete/{tid}. The backend removes the log and answers with the task, not done again.
+    /// Fails if the task was never completed on the server.
+    func undoComplete(id: Int) async throws -> GoalTask {
+        try await client.send("tasks/undoComplete/\(id)", method: .put)
     }
 
     /// DELETE /tasks/delete/{tid}. The backend answers `true`, or an error.

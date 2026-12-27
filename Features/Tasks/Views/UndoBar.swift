@@ -9,6 +9,7 @@ import SwiftUI
 
 struct UndoBar: View {
     @Environment(TaskStore.self) private var store
+    @Environment(SessionCoordinator.self) private var session
 
     var body: some View {
         ZStack {
@@ -18,7 +19,7 @@ struct UndoBar: View {
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                     Spacer(minLength: 0)
-                    Button("Undo") { store.undo(removed.task) }
+                    Button("Undo") { Task { await session.undoTask(removed.task) } }
                         .font(.headline)
                         .tint(Theme.accentText)
                         .frame(minHeight: 44)

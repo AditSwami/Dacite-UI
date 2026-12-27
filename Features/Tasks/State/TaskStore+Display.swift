@@ -1,0 +1,66 @@
+//
+//  TaskStore+Display.swift
+//  Dacite-UI
+//
+//  What the screens show, worked out from what TaskStore holds: which tasks are visible, done or
+//  overdue, and a goal's tasks in groups (Overdue, Today, Tomorrow…).
+//
+
+import Foundation
+
+extension TaskStore {
+    /// Today's tasks as shown.
+    var focusTasks: [GoalTask] { tasks.filter(isShown) }
+
+    /// The newest removal that can still be undone.
+    var undoable: RemovedTask? { removed.last(where: \.canUndo) }
+
+    /// A goal's tasks grouped by when they're due, soonest first; nil until they have loaded. Empty groups are left out.
+    func taskGroups(for goal: Goal) -> [GoalTaskGroup]? {
+        guard let tasks = goalTasks[goal.id] else { return nil }
+        let sorted = tasks.filter(isShown).sorted { $0.deadline < $1.deadline }
+        // Sorted by deadline, so the groups come out in order too.
+        return sorted.reduce(into: []) { groups, task in
+            let title = groupTitle(for: task.deadline)
+            if groups.last?.title == title {
+                groups[groups.count - 1].tasks.append(task)
+            } else {
+                groups.append(GoalTaskGroup(title: title, tasks: [task]))
+            }
+        }
+    }
+
+    /// The heading a due date falls under, counted in calendar days from today.
+    private func groupTitle(for deadline: Date) -> String {
+        let calendar = Calendar.current
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now),
+                                           to: calendar.startOfDay(for: deadline)).day ?? 0
+        return switch days {
+        case ..<0: "Overdue"
+        case 0: "Today"
+        case 1: "Tomorrow"
+        case ...Self.soonDays: "Next \(Self.soonDays) days"
+        case ...Self.laterDays: "Next \(Self.laterDays) days"
+        default: "\(Self.laterDays)+ days"
+        }
+    }
+
+    /// The tasks of every goal due the same day as `day`; nil while that can't be worked out.
+    func tasks(dueOn day: Date) -> [GoalTask]? {
+        // TODO(Adit): from `goalTasks`, keep the ones due on `day` (Calendar's isDate(_:inSameDayAs:)) and
+        // pick their order. Decide if done tasks count. Return nil until every goal has loaded, so the
+        // page doesn't say a day is free when it isn't. Placeholder: always nil.
+        nil
+    }
+
+    // MARK: - Per task
+
+    func isDone(_ task: GoalTask) -> Bool { removal(of: task).map { $0.removal == .complete && !$0.isUndoing } ?? false }
+
+    func isOverdue(_ task: GoalTask) -> Bool { !isDone(task) && DueDateText.isOverdue(task.deadline) }
+
+    /// Hides tasks just deleted, and ones completed too long ago to undo, which the server still sends for a while.
+    func isShown(_ task: GoalTask) -> Bool { removal(of: task).map { $0.removal == .complete } ?? !task.status }
+
+    func removal(of task: GoalTask) -> RemovedTask? { removed.first { $0.task.id == task.id } }
+}
