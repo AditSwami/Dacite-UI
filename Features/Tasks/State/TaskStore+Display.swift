@@ -57,12 +57,13 @@ extension TaskStore {
 
     // MARK: - Per task
 
-    func isDone(_ task: GoalTask) -> Bool { removal(of: task).map { $0.removal == .complete && !$0.isUndoing } ?? false }
+    /// Just completed here, or sent by the server as done (`status` is true).
+    func isDone(_ task: GoalTask) -> Bool { removal(of: task).map { $0.removal == .complete && !$0.isUndoing } ?? task.status }
 
     func isOverdue(_ task: GoalTask) -> Bool { !isDone(task) && DueDateText.isOverdue(task.deadline) }
 
-    /// Hides tasks just deleted, and ones completed too long ago to undo, which the server still sends for a while.
-    func isShown(_ task: GoalTask) -> Bool { removal(of: task).map { $0.removal == .complete } ?? !task.status }
+    /// Hides tasks just deleted. Done ones stay, ticked, for as long as the server sends them.
+    func isShown(_ task: GoalTask) -> Bool { removal(of: task)?.removal != .delete }
 
     func removal(of task: GoalTask) -> RemovedTask? { removed.first { $0.task.id == task.id } }
 }

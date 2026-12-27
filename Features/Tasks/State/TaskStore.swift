@@ -88,7 +88,7 @@ final class TaskStore {
 
     // MARK: - Completing and deleting
 
-    /// Ticks the task and tells the server right away. The task leaves the lists once it's too late to undo.
+    /// Ticks the task and tells the server right away. The task stays in the lists as done.
     /// Returns the day to add to the contributions, or nil if it failed.
     func complete(_ task: GoalTask) async -> ContributionDay? {
         guard let entry = startRemoving(task, by: .complete) else { return nil }
@@ -110,7 +110,9 @@ final class TaskStore {
         change(entry) { $0.isSending = true }
         do {
             try await repo.delete(id: task.id)
-            drop(entry)
+            tasks.removeAll { $0.id == task.id }
+            goalTasks[task.gid]?.removeAll { $0.id == task.id }
+            putBack(entry)
         } catch {
             putBack(entry, error: error)
         }
@@ -131,8 +133,7 @@ final class TaskStore {
         guard let log = try? await completions[entry.id]?.value else { return nil }
         do {
             let restored = try await repo.undoComplete(id: task.id)
-            tasks = tasks.map { $0.id == restored.id ? restored : $0 }
-            goalTasks[task.gid] = goalTasks[task.gid]?.map { $0.id == restored.id ? restored : $0 }
+            replace(restored)
             putBack(entry)
             return log
         } catch {
@@ -160,8 +161,13 @@ final class TaskStore {
         return entry
     }
 
+    /// Once it's too late to undo, keeps the task in the lists as done.
     private func finishCompleting(_ entry: RemovedTask) async {
-        if await undoTimeRanOut(for: entry) { drop(entry) }
+        guard await undoTimeRanOut(for: entry) else { return }
+        var done = entry.task
+        done.status = true
+        replace(done)
+        putBack(entry)
     }
 
     /// Waits out `undoTime`, or less if `finishRemovals` cuts it short. False if the task was undone.
@@ -178,11 +184,9 @@ final class TaskStore {
         update(&removed[index])
     }
 
-    /// Takes the task out of every list for good.
-    private func drop(_ entry: RemovedTask) {
-        tasks.removeAll { $0.id == entry.task.id }
-        goalTasks[entry.task.gid]?.removeAll { $0.id == entry.task.id }
-        putBack(entry)
+    private func replace(_ task: GoalTask) {
+        tasks = tasks.map { $0.id == task.id ? task : $0 }
+        goalTasks[task.gid] = goalTasks[task.gid]?.map { $0.id == task.id ? task : $0 }
     }
 
     /// Forgets the removal, so the task shows as it was if it's still in a list.

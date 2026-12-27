@@ -55,10 +55,10 @@ Tasks features. Top to bottom:
    bar above the tab bar or by tapping the checkbox again; leaving the app ends that time early.
    - **Completing** tells the server at once and counts in the contributions (heat map, goal line, Review). Undoing calls
      `/tasks/undoComplete/{tid}` and takes it back out; if that fails the task stays done, with the reason shown and
-     another 5 seconds to retry. After that the task leaves the list.
+     another 5 seconds to retry. After that the task stays in the list as done and can't be unticked.
    - **Deleting** tells the server only once the 5 seconds are up, because the server can't undo it.
    - If completing or deleting fails, the task is put back, with the reason shown.
-   - Tasks the server sends as already done are hidden.
+   - Tasks the server sends as already done (`status` is true) show ticked and crossed out, and are never red.
 
 With no goals or no tasks, that section shows samples behind frosted glass (`FrostedPlaceholder`) with a
 message. Only Goals has a button, **Add goal**; tasks are added from a goal's page.
