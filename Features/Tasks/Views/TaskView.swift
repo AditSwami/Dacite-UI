@@ -3,7 +3,7 @@
 //  Dacite-UI
 //
 //  One task, opened from Today's Focus or a goal's page: its title, when it's due and its description,
-//  with a Done button that completes it and an Edit button. UndoBar puts a completed task back.
+//  with a Done button that completes it and an Edit button. UndoBar puts a completed or deleted task back.
 //
 
 import SwiftUI
@@ -18,6 +18,7 @@ struct TaskView: View {
     var body: some View {
         let task = store.latest(task)
         let isDone = store.isDone(task)
+        let isDeleted = store.isDeleted(task)
         List {
             Section {
                 PageHeader(title: task.title, deadline: task.deadline, description: task.description,
@@ -31,10 +32,11 @@ struct TaskView: View {
                 Button {
                     Task { await session.toggleTask(task) }
                 } label: {
-                    if isDone { Label("Completed", systemImage: "checkmark") } else { Text("Done") }
+                    if isDeleted { Label("Deleted", systemImage: "trash") }
+                    else if isDone { Label("Completed", systemImage: "checkmark") } else { Text("Done") }
                 }
                 .buttonStyle(.primary)
-                .disabled(isDone)
+                .disabled(isDone || isDeleted)
                 // The list rounds the section's bottom corners; this keeps the button clear of them.
                 .listRowInsets(EdgeInsets(top: 24, leading: 0, bottom: 28, trailing: 0))
             }
@@ -43,13 +45,14 @@ struct TaskView: View {
         }
         .daciteListStyle()
         .animation(.snappy, value: isDone)
+        .animation(.snappy, value: isDeleted)
         .navigationTitle(task.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Edit") { showsEdit = true }
-                    .disabled(isDone)   // the backend refuses changes to a completed task
+                    .disabled(isDone || isDeleted)   // the backend refuses changes to these
                     .accessibilityLabel("Edit task")
             }
         }
