@@ -47,12 +47,24 @@ extension TaskStore {
         }
     }
 
-    /// The tasks of every goal due the same day as `day`; nil while that can't be worked out.
-    func tasks(dueOn day: Date) -> [GoalTask]? {
-        // TODO(Adit): from `goalTasks`, keep the ones due on `day` (Calendar's isDate(_:inSameDayAs:)) and
-        // pick their order. Decide if done tasks count. Return nil until every goal has loaded, so the
-        // page doesn't say a day is free when it isn't. Placeholder: always nil.
-        nil
+    /// The tasks of `goals` due the same day as `day`; nil until every goal's tasks have loaded,
+    /// so a day is never called free too early.
+    func tasks(dueOn day: Date, for goals: [Goal]) -> [GoalTask]? {
+        guard goals.allSatisfy({ goalTasks[$0.id] != nil }) else { return nil }
+        let sorted = goals.flatMap { goalTasks[$0.id] ?? [] }.filter(isShown).sorted { $0.deadline < $1.deadline }
+        let calendar = Calendar.current
+        let dayStart = calendar.startOfDay(for: day)
+
+        // Binary search for the first task due on or after the start of the day.
+        var low = 0, high = sorted.count
+        while low < high {
+            let middle = (low + high) / 2
+            if sorted[middle].deadline < dayStart { low = middle + 1 } else { high = middle }
+        }
+        // Then step forward until a task falls on another day.
+        var end = low
+        while end < sorted.count, calendar.isDate(sorted[end].deadline, inSameDayAs: day) { end += 1 }
+        return Array(sorted[low..<end])
     }
 
     // MARK: - Per task

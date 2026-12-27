@@ -16,6 +16,10 @@ struct RemovedTask: Identifiable, Hashable {
     var isSending = false
     /// The server is being told to undo it.
     var isUndoing = false
+    /// The time left to undo it. Cancelling ends that time early.
+    var wait: Task<Void, Error>?
+    /// The request that completed it, so undoing can wait for its answer. Nil for a deletion.
+    var completion: Task<ContributionDay, Error>?
 
     var canUndo: Bool { !isSending && !isUndoing }
 }

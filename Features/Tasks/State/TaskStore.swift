@@ -14,15 +14,11 @@ final class TaskStore {
     static let soonDays = 7
     static let laterDays = 30
     /// How long a completed or deleted task can be put back.
-    static let undoTime: Duration = .seconds(5)
+    static let undoTime: Duration = .seconds(5 * 60)
 
     private(set) var tasks: [GoalTask] = []
     /// Tasks just completed or deleted, newest last, until they can't be undone and the server has confirmed.
     private(set) var removed: [RemovedTask] = []
-    /// The time left to undo each one.
-    @ObservationIgnored private var waits: [RemovedTask.ID: Task<Void, Error>] = [:]
-    /// The request that completed each one, so undoing can wait for its answer.
-    @ObservationIgnored private var completions: [RemovedTask.ID: Task<ContributionDay, Error>] = [:]
     private(set) var errorMessage: String?
     /// Ready to show when the last task couldn't be completed, deleted or undone.
     private(set) var removeError: String?
@@ -93,7 +89,7 @@ final class TaskStore {
     func complete(_ task: GoalTask) async -> ContributionDay? {
         guard let entry = startRemoving(task, by: .complete) else { return nil }
         let request = Task { try await repo.complete(id: task.id) }
-        completions[entry.id] = request
+        change(entry) { $0.completion = request }
         do {
             let log = try await request.value
             Task { await finishCompleting(entry) }
@@ -128,9 +124,9 @@ final class TaskStore {
             return nil
         }
         change(entry) { $0.isUndoing = true }
-        waits[entry.id]?.cancel()
+        entry.wait?.cancel()
         // If completing failed there's nothing to undo, and `complete` puts the task back.
-        guard let log = try? await completions[entry.id]?.value else { return nil }
+        guard let log = try? await entry.completion?.value else { return nil }
         do {
             let restored = try await repo.undoComplete(id: task.id)
             replace(restored)
@@ -147,7 +143,7 @@ final class TaskStore {
     /// Ends the time to undo for every task, and returns once the server has answered.
     func finishRemovals() async {
         while !removed.isEmpty {
-            waits.values.forEach { $0.cancel() }
+            removed.forEach { $0.wait?.cancel() }
             try? await Task.sleep(for: .milliseconds(50))
         }
     }
@@ -174,7 +170,7 @@ final class TaskStore {
     private func undoTimeRanOut(for entry: RemovedTask) async -> Bool {
         guard removed.contains(where: { $0.id == entry.id && $0.canUndo }) else { return false }
         let wait = Task { try await Task.sleep(for: Self.undoTime) }
-        waits[entry.id] = wait
+        change(entry) { $0.wait = wait }
         _ = await wait.result
         return removed.contains { $0.id == entry.id && $0.canUndo }
     }
@@ -191,9 +187,8 @@ final class TaskStore {
 
     /// Forgets the removal, so the task shows as it was if it's still in a list.
     private func putBack(_ entry: RemovedTask, error: Error? = nil) {
+        change(entry) { $0.wait?.cancel() }   // `entry` may be a copy from before the wait began
         removed.removeAll { $0.id == entry.id }
-        waits.removeValue(forKey: entry.id)?.cancel()
-        completions[entry.id] = nil
         if let error { removeError = ErrorMessages.text(for: error, in: .general) }
     }
 }

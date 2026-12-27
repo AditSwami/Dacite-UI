@@ -51,12 +51,12 @@ Tasks features. Top to bottom:
    pace. A goal that is behind pace and has had no task done for 5+ days shows a small red
    "Untouched for N days" warning. On-pace goals never show it.
 5. **Focus** — today's tasks. Checkbox completes a task (haptic); overdue tasks are red.
-   Completing draws a line through the title; swiping a task left deletes it. Either can be undone for 5 seconds, from the
+   Completing draws a line through the title; swiping a task left deletes it. Either can be undone for 5 minutes, from the
    bar above the tab bar or by tapping the checkbox again; leaving the app ends that time early.
    - **Completing** tells the server at once and counts in the contributions (heat map, goal line, Review). Undoing calls
      `/tasks/undoComplete/{tid}` and takes it back out; if that fails the task stays done, with the reason shown and
-     another 5 seconds to retry. After that the task stays in the list as done and can't be unticked.
-   - **Deleting** tells the server only once the 5 seconds are up, because the server can't undo it.
+     another 5 minutes to retry. After that the task stays in the list as done and can't be unticked.
+   - **Deleting** tells the server only once the 5 minutes are up, because the server can't undo it.
    - If completing or deleting fails, the task is put back, with the reason shown.
    - Tasks the server sends as already done (`status` is true) show ticked and crossed out, and are never red.
 
@@ -98,7 +98,7 @@ their own headers, then the due date (date only) and the goal it's for.
 **Save** is at the bottom.
 
 ⏳ Save doesn't send anything yet: `TaskStore.create(_:)` and the field rules in `TaskForm` are stubs.
-⏳ Same day always says "Can’t check for other tasks yet": the matching (`TaskStore.tasks(dueOn:)`) is a stub.
+Until every goal's tasks have loaded, Same day says "Can’t check for other tasks yet" (`TaskStore.tasks(dueOn:for:)`).
 
 ### Inbox 🧪
 - Suggested tasks waiting for review. **At most 10 are shown.** Extra suggestions wait in a queue
@@ -150,7 +150,7 @@ Top to bottom:
 | Inbox capacity | 10 | `InboxStore.capacity` |
 | Active goals at once | 3 | `GoalStore.capacity` |
 | Goal task groups | 7 and 30 days | `TaskStore.soonDays`, `TaskStore.laterDays` |
-| Time to undo a completed or deleted task | 5 seconds | `TaskStore.undoTime` |
+| Time to undo a completed or deleted task | 5 minutes | `TaskStore.undoTime` |
 | Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
 | Goal progress line length | 60 days, counting today | `ContributionStore.goalDaysShown` |
 | Review weeks to swipe through | 52, counting this one | `ContributionStore.reviewWeeksShown` |
@@ -219,7 +219,7 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 - Goals, tasks and inbox endpoints (Today and Inbox start empty; there is no sample data).
 - Contributions: `ContributionRepository` exists, but `ContributionStore.load()` doesn't call it yet.
 - Accept/Dismiss only update local state.
-- Queue screen, task detail and edit goal screens, Add Task's same-day matching, the rest of the Review tab.
+- Queue screen, task detail and edit goal screens, the rest of the Review tab.
 - Renewing the access token when it expires while the app is open.
 - Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
 - MCP Connections screen; notifications are allowed but nothing is scheduled yet.

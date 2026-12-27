@@ -15,7 +15,7 @@ struct SameDayTasks: View {
 
     var body: some View {
         Group {
-            if let tasks = store.tasks(dueOn: day) {
+            if let tasks = store.tasks(dueOn: day, for: goals.goals) {
                 ForEach(tasks) { Text($0.title) }
                 if tasks.isEmpty {
                     Text("Nothing else is due this day")
