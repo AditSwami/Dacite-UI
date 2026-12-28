@@ -2,7 +2,7 @@
 //  MainTabView.swift
 //  Dacite-UI
 //
-//  The four tabs. AppRouter holds the selected tab so any screen can switch it.
+//  The four tabs, shown as icons only. AppRouter holds the selected tab so any screen can switch it.
 //
 
 import SwiftUI
@@ -14,18 +14,26 @@ struct MainTabView: View {
     var body: some View {
         @Bindable var router = router
         TabView(selection: $router.tab) {
-            Tab("Today", systemImage: "scope", value: .today) {
+            Tab(value: AppTab.today) {
                 TodayView()
+            } label: {
+                Image(systemName: "house").accessibilityLabel("Today")
             }
-            Tab("Inbox", systemImage: "arrow.triangle.merge", value: .inbox) {
+            Tab(value: AppTab.inbox) {
                 InboxView()
+            } label: {
+                Image(systemName: "tray").accessibilityLabel("Inbox")
             }
             .badge(inbox.visible.count)
-            Tab("Review", systemImage: "chart.line.uptrend.xyaxis", value: .review) {
+            Tab(value: AppTab.review) {
                 ReviewView()
+            } label: {
+                Image(systemName: "clock.arrow.trianglehead.clockwise.rotate.90.path.dotted").accessibilityLabel("Review")
             }
-            Tab("Profile", systemImage: "person.crop.circle", value: AppTab.profile) {
+            Tab(value: AppTab.profile) {
                 ProfileView()
+            } label: {
+                Image(systemName: "person.crop.circle").accessibilityLabel("Profile")
             }
         }
     }
