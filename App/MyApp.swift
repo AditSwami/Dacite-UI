@@ -14,9 +14,8 @@ import SwiftUI
     @State private var contributionStore: ContributionStore
     @State private var goalStore: GoalStore
     @State private var taskStore: TaskStore
-    // Inbox starts empty until its endpoint is wired up.
     @State private var preferencesStore = UserPreferencesStore()
-    @State private var inboxStore = InboxStore(items: [], plannedDueDates: [], goalNames: [])
+    @State private var inboxStore: InboxStore
     @State private var session: SessionCoordinator
 
     /// TokenStore → APIClient → each feature's repository → its store. One client for every feature.
@@ -27,13 +26,16 @@ import SwiftUI
         let contributions = ContributionStore(repo: ContributionRepository(client: client))
         let goals = GoalStore(repo: GoalRepository(client: client))
         let tasks = TaskStore(repo: TaskRepository(client: client))
+        let inbox = InboxStore(repo: InboxRepository(client: client))
         _userStore = State(initialValue: users)
         _contributionStore = State(initialValue: contributions)
         _goalStore = State(initialValue: goals)
         _taskStore = State(initialValue: tasks)
+        _inboxStore = State(initialValue: inbox)
         // Sign-in and sign-out touch several features, so they go through one coordinator.
         _session = State(initialValue: SessionCoordinator(users: users, goals: goals,
-                                                          tasks: tasks, contributions: contributions))
+                                                          tasks: tasks, contributions: contributions,
+                                                          inbox: inbox))
     }
 
     var body: some Scene {

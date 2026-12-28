@@ -2,7 +2,8 @@
 //  TaskForm.swift
 //  Dacite-UI
 //
-//  What's typed on the Add Task and Edit Task screens and the rules for it. TaskStore sends it.
+//  What's typed on the Add Task, Edit Task and inbox suggestion screens and the rules for it.
+//  TaskStore sends it, or InboxStore for a suggestion.
 //
 
 import Foundation
@@ -26,6 +27,14 @@ final class TaskForm {
         description = task.description ?? ""
         deadline = task.deadline
         goalID = task.gid
+    }
+
+    /// Starts with what an inbox suggestion proposes, for reviewing it.
+    init(suggestion: InboxItem) {
+        title = suggestion.title
+        description = suggestion.description
+        deadline = suggestion.deadline
+        goalID = suggestion.gid
     }
 
     /// Shown under the fields before anything is sent. Nil when there's nothing to say.

@@ -3,8 +3,8 @@
 //  Dacite-UI
 //
 //  Runs the steps that span several features: sign in or up, then load the user's goals,
-//  tasks and contributions together; load them again on a refresh; sign out and clear them all;
-//  complete or undo a task and update the contributions. Each store still only
+//  tasks, contributions and inbox together; load them again on a refresh; sign out and clear them all;
+//  complete or undo a task and update the contributions; count what clashes with a suggestion. Each store still only
 //  changes its own state; this class only calls their methods.
 //
 
@@ -17,12 +17,15 @@ final class SessionCoordinator {
     private let goals: GoalStore
     private let tasks: TaskStore
     private let contributions: ContributionStore
+    private let inbox: InboxStore
 
-    init(users: UserStore, goals: GoalStore, tasks: TaskStore, contributions: ContributionStore) {
+    init(users: UserStore, goals: GoalStore, tasks: TaskStore, contributions: ContributionStore,
+         inbox: InboxStore) {
         self.users = users
         self.goals = goals
         self.tasks = tasks
         self.contributions = contributions
+        self.inbox = inbox
     }
 
     // MARK: - Sign in / sign up
@@ -40,11 +43,18 @@ final class SessionCoordinator {
         await loadAll()
     }
 
-    /// Loads goals, tasks and contributions side by side.
+    /// Loads contributions, goals, today's tasks, the inbox and every goal's tasks, one after another.
     func loadAll() async {
         await contributions.load()
         await goals.getAll()
         await tasks.loadTodaysTasks()
+        await reloadInbox()
+    }
+
+    /// Loads the inbox again, then every goal's tasks, which `clashCount(for:)` compares it with.
+    func reloadInbox() async {
+        await inbox.load()
+        await tasks.loadTasks(for: goals.goals)
     }
 
     /// Loads one goal's tasks and progress line again.
@@ -69,12 +79,21 @@ final class SessionCoordinator {
         contributions.addLog(ContributionDay(date: log.date, count: -log.count), for: task.gid)
     }
 
+    // MARK: - Inbox
+
+    /// How many other things are due the same day as the suggestion: unfinished tasks from every goal, plus other
+    /// visible suggestions. Tasks aren't counted until every goal's have loaded.
+    func clashCount(for item: InboxItem) -> Int {
+        let planned = tasks.tasks(dueOn: item.deadline, for: goals.goals) ?? []
+        return planned.count { !tasks.isDone($0) } + inbox.clashCount(for: item)
+    }
+
     // MARK: - Sign out
 
     func signOut(reason: String? = nil) {
         users.signOut(reason: reason)
         // TODO(Adit): clear the other stores so the next user doesn't see this one's data:
-        // each store needs a `reset()` (goals, tasks, contributions, and the preferences photo).
+        // each store needs a `reset()` (goals, tasks, contributions, inbox, and the preferences photo).
         // UserStore also signs itself out on a 401 (renaming, changing the password) without
         // coming through here; route those through this method so everything gets cleared.
     }
