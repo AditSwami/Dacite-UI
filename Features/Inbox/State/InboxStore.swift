@@ -88,18 +88,36 @@ final class InboxStore {
         }
     }
     
-    func accept(_ ids: Set<InboxItem.ID>) async {
-        // TODO(Adit): turn each suggestion into a task and take it out of the inbox. The backend's `accept_message`
-        // is still a stub with no route; add it there, then to InboxRepository, and call it here.
-        // Placeholder: does nothing, so no suggestion disappears without becoming a task.
+    /// Accepts the suggestions, one after another. Each leaves the inbox once the server has made it a task.
+    /// Returns the new tasks.
+    func accept(_ ids: Set<InboxItem.ID>) async -> [GoalTask] {
+        var accepted: [GoalTask] = []
+        for item in pending where ids.contains(item.id) {
+            if let task = await accept(item) { accepted.append(task) }
+        }
+        return accepted
     }
 
-    /// Accepts one suggestion from its page, with whatever was changed there. True if it became a task.
-    func accept(_ item: InboxItem, with form: TaskForm) async -> Bool {
-        // TODO(Adit): once the backend can accept a suggestion, save what was changed in `form` first (`update(_:with:)`),
-        // then accept it and take it out of `pending`. Decide if it also needs `form.isValid`.
-        // Placeholder: does nothing, so Accept leaves the page open.
-        false
+    /// Accepts one suggestion from its page, with whatever was changed there. Returns the new task, or nil if it failed.
+    func accept(_ item: InboxItem, with form: TaskForm) async -> GoalTask? {
+        guard form.isValid else { return nil }
+        var edited = item
+        edited.title = form.title
+        edited.description = form.description
+        edited.deadline = form.deadline
+        return await accept(edited)
+    }
+
+    private func accept(_ item: InboxItem) async -> GoalTask? {
+        do {
+            let task = try await repo.accept(item)
+            pending.removeAll { $0.id == item.id }
+            return task
+        } catch {
+            // TODO(Adit): expose a ready-to-show message with ErrorMessages.text(for:in:) and sign out on a 401.
+            // Until then a suggestion that couldn't be accepted just stays in the inbox.
+            return nil
+        }
     }
 
     /// True if what's typed differs from the suggestion as the server last sent it, and can be sent.
@@ -136,7 +154,18 @@ final class InboxStore {
         }
     }
 
-    /// Deletes one suggestion from its page. True once it has left the inbox.
+    /// Tells the server to forget the suggestion was read, and shows it as unread once the server confirms.
+    func markUnread(_ item: InboxItem) async {
+        do {
+            try await repo.markUnread(id: item.id)
+            if let index = pending.firstIndex(where: { $0.id == item.id }) { pending[index].read = nil }
+        } catch {
+            // TODO(Adit): expose a ready-to-show message with ErrorMessages.text(for:in:) and sign out on a 401.
+            // Until then a suggestion that couldn't be changed just stays read.
+        }
+    }
+
+    /// Deletes one suggestion. True once it has left the inbox.
     func dismiss(_ item: InboxItem) async -> Bool {
         await dismiss([item.id])
         return !pending.contains { $0.id == item.id }

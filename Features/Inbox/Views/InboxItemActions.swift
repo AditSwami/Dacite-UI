@@ -10,6 +10,7 @@ import SwiftUI
 
 struct InboxItemActions: View {
     @Environment(InboxStore.self) private var inbox
+    @Environment(SessionCoordinator.self) private var session
     let item: InboxItem
     let form: TaskForm
     /// Called once the suggestion has left the inbox.
@@ -19,7 +20,7 @@ struct InboxItemActions: View {
         let canUpdate = inbox.canUpdate(item, with: form)
         VStack(spacing: 12) {
             Button("Accept") {
-                Task { if await inbox.accept(item, with: form) { onRemoved() } }
+                Task { if await session.acceptSuggestion(item, with: form) { onRemoved() } }
             }
             .buttonStyle(.primary)
             Button("Save Changes") {

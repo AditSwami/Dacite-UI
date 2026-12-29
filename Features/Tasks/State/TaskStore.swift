@@ -80,6 +80,12 @@ final class TaskStore {
         }
     }
 
+    /// Shows a task the server has already made, like an accepted suggestion.
+    func add(_ task: GoalTask) {
+        tasks.append(task)
+        goalTasks[task.gid]?.append(task)   // a goal that hasn't loaded gets it when it does
+    }
+
     /// True if the server saved the changes.
     func update(_ task: GoalTask, with form: TaskForm) async -> Bool {
         // TODO(Adit): send the title, description and deadline with `repo.update(id:...)`, then pass the task it

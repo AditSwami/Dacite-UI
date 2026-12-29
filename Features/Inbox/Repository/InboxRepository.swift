@@ -25,12 +25,22 @@ struct InboxRepository {
         try await client.send(segments: ["inbox", "get", id])
     }
 
-    /// PUT /inbox/update. Only the values passed in change, so a read message can't be made unread.
+    /// PUT /inbox/update. Only the values passed in change, so `read` can't be cleared here: see `markUnread`.
     func update(id: Int, title: String? = nil, description: String? = nil,
                 deadline: Date? = nil, read: Date? = nil) async throws -> InboxItem {
         try await client.send("inbox/update", method: .put,
                               body: InboxUpdate(id: id, title: title, description: description,
                                                 deadline: deadline, read: read))
+    }
+
+    /// POST /inbox/accept. The backend makes a task from the values sent, deletes the suggestion, and answers with the task.
+    func accept(_ item: InboxItem) async throws -> GoalTask {
+        try await client.send("inbox/accept", method: .post, body: item)
+    }
+
+    /// POST /inbox/markUnread/{message_id}. The backend answers `null`, or an error.
+    func markUnread(id: Int) async throws {
+        let _: Bool? = try await client.send("inbox/markUnread/\(id)", method: .post)
     }
 
     /// DELETE /inbox/delete/{message_id}. The backend answers `true`, or an error.

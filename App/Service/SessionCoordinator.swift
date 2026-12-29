@@ -4,8 +4,8 @@
 //
 //  Runs the steps that span several features: sign in or up, then load the user's goals,
 //  tasks, contributions and inbox together; load them again on a refresh; sign out and clear them all;
-//  complete or undo a task and update the contributions; count what clashes with a suggestion. Each store still only
-//  changes its own state; this class only calls their methods.
+//  complete or undo a task and update the contributions; accept suggestions as tasks;
+//  count what clashes with a suggestion. Each store still only changes its own state; this class only calls their methods.
 //
 
 import Foundation
@@ -86,6 +86,18 @@ final class SessionCoordinator {
     func clashCount(for item: InboxItem) -> Int {
         let planned = tasks.tasks(dueOn: item.deadline, for: goals.goals) ?? []
         return planned.count { !tasks.isDone($0) } + inbox.clashCount(for: item)
+    }
+
+    /// Accepts the suggestions and shows the tasks they became.
+    func acceptSuggestions(_ ids: Set<InboxItem.ID>) async {
+        for task in await inbox.accept(ids) { tasks.add(task) }
+    }
+
+    /// Accepts one suggestion with what was changed on its page, and shows its task. False if it's still in the inbox.
+    func acceptSuggestion(_ item: InboxItem, with form: TaskForm) async -> Bool {
+        guard let task = await inbox.accept(item, with: form) else { return false }
+        tasks.add(task)
+        return true
     }
 
     // MARK: - Sign out
