@@ -168,7 +168,7 @@ Each week is one page, and the whole page swipes:
 - **Average card**: the daily average as a whole number, with an arrow and the percentage up or down from the
   week before, above the week graph: one bar per day, with only the busiest day's task count on the left.
 - **Goals**: a card per goal with two bars (the shown week and the one before) and "Needs work" when marked.
-  A goal with finished tasks also has a dropdown, closed at first: "Show 4 finished tasks" / "Hide finished tasks".
+  A goal with finished tasks also has a dropdown, closed at first: "View 4 tasks" / "Hide tasks".
   It lists each task with its weekday and id.
 
 Rules (`ContributionStore+Review`):
