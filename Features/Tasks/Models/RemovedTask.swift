@@ -12,14 +12,14 @@ struct RemovedTask: Identifiable, Hashable {
     let id = UUID()
     let task: GoalTask
     let removal: TaskRemoval
-    /// The server is being told to delete it, so it's too late to undo.
-    var isSending = false
+    let removedAt = Date.now
+    /// The request that completed or deleted it, so undoing can wait for its answer: the day that was logged,
+    /// or nil for a deletion.
+    var request: Task<ContributionDay?, Error>?
     /// The server is being told to undo it.
     var isUndoing = false
     /// The time left to undo it. Cancelling ends that time early.
     var wait: Task<Void, Error>?
-    /// The request that completed it, so undoing can wait for its answer. Nil for a deletion.
-    var completion: Task<ContributionDay, Error>?
 
-    var canUndo: Bool { !isSending && !isUndoing }
+    var canUndo: Bool { !isUndoing }
 }

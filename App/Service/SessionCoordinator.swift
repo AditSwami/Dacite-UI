@@ -56,9 +56,9 @@ final class SessionCoordinator {
     // MARK: - Tasks
 
     /// Completes the task and counts it in the contributions once the server has logged it.
-    /// A task that was just completed is put back instead.
+    /// A task that was just completed or deleted is put back instead.
     func toggleTask(_ task: GoalTask) async {
-        guard !tasks.isDone(task) else { return await undoTask(task) }
+        guard !tasks.isDone(task), !tasks.isDeleted(task) else { return await undoTask(task) }
         guard let log = await tasks.complete(task) else { return }   // TaskStore already shows why it failed
         contributions.addLog(log, for: task.gid)
     }

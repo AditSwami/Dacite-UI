@@ -27,7 +27,7 @@ final class TaskStore {
     /// Ready to show when the last fetch of a goal's tasks failed.
     private(set) var goalTasksError: String?
     private(set) var isSaving = false
-    /// Ready-to-show text for the Add Task screen.
+    /// Ready-to-show text for the Add Task and Edit Task screens.
     private(set) var saveError: String?
     private let repo: TaskRepository
 
@@ -61,7 +61,7 @@ final class TaskStore {
         for goal in goals { await loadTasks(for: goal) }
     }
 
-    // MARK: - Adding
+    // MARK: - Adding and editing
 
     func canSave(_ form: TaskForm) -> Bool { form.isValid && !isSaving }
 
@@ -80,6 +80,15 @@ final class TaskStore {
         }
     }
 
+    /// True if the server saved the changes.
+    func update(_ task: GoalTask, with form: TaskForm) async -> Bool {
+        // TODO(Adit): send the title, description and deadline with `repo.update(id:...)`, then pass the task it
+        // answers with to `replace(_:)` so every list and the task's page show it. Set `isSaving` while it runs,
+        // and `saveError` with ErrorMessages.text(for:in:) if it fails.
+        // Placeholder: sends nothing, so Save leaves the screen open.
+        false
+    }
+
     func clearSaveError() { saveError = nil }
 
     // MARK: - Completing and deleting
@@ -87,46 +96,26 @@ final class TaskStore {
     /// Ticks the task and tells the server right away. The task stays in the lists as done.
     /// Returns the day to add to the contributions, or nil if it failed.
     func complete(_ task: GoalTask) async -> ContributionDay? {
-        guard let entry = startRemoving(task, by: .complete) else { return nil }
-        let request = Task { try await repo.complete(id: task.id) }
-        change(entry) { $0.completion = request }
-        do {
-            let log = try await request.value
-            Task { await finishCompleting(entry) }
-            return log
-        } catch {
-            putBack(entry, error: error)
-            return nil
-        }
+        await remove(task, by: .complete) { [repo] in try await repo.complete(id: task.id) }
     }
 
-    /// Hides the task, then tells the server once it's too late to undo.
+    /// Marks the task as deleted and tells the server right away. The task stays in the lists until it can't be undone.
     func delete(_ task: GoalTask) async {
-        guard let entry = startRemoving(task, by: .delete), await undoTimeRanOut(for: entry) else { return }
-        change(entry) { $0.isSending = true }
-        do {
+        _ = await remove(task, by: .delete) { [repo] in
             try await repo.delete(id: task.id)
-            tasks.removeAll { $0.id == task.id }
-            goalTasks[task.gid]?.removeAll { $0.id == task.id }
-            putBack(entry)
-        } catch {
-            putBack(entry, error: error)
+            return nil   // a deletion isn't logged
         }
     }
 
-    /// Puts back a task that was just completed or deleted. The server is told if it was completed; if that
-    /// fails, the task stays done. Returns the day to take back out of the contributions, if there is one.
+    /// Puts back a task that was just completed or deleted, and tells the server. If that fails, the task
+    /// stays done or deleted. Returns the day to take back out of the contributions, if there is one.
     func undo(_ task: GoalTask) async -> ContributionDay? {
         guard let entry = removal(of: task), entry.canUndo else { return nil }
         removeError = nil
-        guard entry.removal == .complete else {   // the server doesn't know about a deletion yet
-            putBack(entry)
-            return nil
-        }
         change(entry) { $0.isUndoing = true }
         entry.wait?.cancel()
-        // If completing failed there's nothing to undo, and `complete` puts the task back.
-        guard let log = try? await entry.completion?.value else { return nil }
+        // If the server never removed it there's nothing to undo, and `remove` puts the task back.
+        guard let request = entry.request, case .success(let log) = await request.result else { return nil }
         do {
             let restored = try await repo.undoComplete(id: task.id)
             replace(restored)
@@ -135,7 +124,7 @@ final class TaskStore {
         } catch {
             change(entry) { $0.isUndoing = false }
             removeError = ErrorMessages.text(for: error, in: .general)
-            Task { await finishCompleting(entry) }   // time to try again
+            Task { await finishRemoving(entry) }   // time to try again
             return nil
         }
     }
@@ -148,21 +137,32 @@ final class TaskStore {
         }
     }
 
-    /// Nil if the task is already being completed or deleted.
-    private func startRemoving(_ task: GoalTask, by removal: TaskRemoval) -> RemovedTask? {
-        guard self.removal(of: task) == nil else { return nil }
-        let entry = RemovedTask(task: task, removal: removal)
+    /// Marks the task as completed or deleted, then sends that to the server. If it fails, the task is put back.
+    /// Returns what the server logged. Does nothing if the task was already completed or deleted.
+    private func remove(_ task: GoalTask, by removal: TaskRemoval,
+                        send: @escaping () async throws -> ContributionDay?) async -> ContributionDay? {
+        guard canRemove(task) else { return nil }
+        let request = Task { try await send() }
+        let entry = RemovedTask(task: task, removal: removal, request: request)
         removed.append(entry)
         removeError = nil
-        return entry
+        do {
+            let log = try await request.value
+            Task { await finishRemoving(entry) }
+            return log
+        } catch {
+            putBack(entry, error: error)
+            return nil
+        }
     }
 
-    /// Once it's too late to undo, keeps the task in the lists as done.
-    private func finishCompleting(_ entry: RemovedTask) async {
+    /// Once it's too late to undo, marks the task in the lists as done or deleted, as the server has it.
+    private func finishRemoving(_ entry: RemovedTask) async {
         guard await undoTimeRanOut(for: entry) else { return }
-        var done = entry.task
-        done.status = true
-        replace(done)
+        var task = entry.task
+        task.status = entry.removal == .complete
+        task.removedAt = entry.removedAt
+        replace(task)
         putBack(entry)
     }
 

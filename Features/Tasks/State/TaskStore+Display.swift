@@ -2,8 +2,8 @@
 //  TaskStore+Display.swift
 //  Dacite-UI
 //
-//  What the screens show, worked out from what TaskStore holds: which tasks are visible, done or
-//  overdue, and a goal's tasks in groups (Overdue, Today, Tomorrow…).
+//  What the screens show, worked out from what TaskStore holds: which tasks are visible, done, deleted
+//  or overdue, and a goal's tasks in groups (Overdue, Today, Tomorrow…).
 //
 
 import Foundation
@@ -47,11 +47,11 @@ extension TaskStore {
         }
     }
 
-    /// The tasks of `goals` due the same day as `day`; nil until every goal's tasks have loaded,
+    /// The tasks of `goals` due the same day as `day`, without deleted ones; nil until every goal's tasks have loaded,
     /// so a day is never called free too early.
     func tasks(dueOn day: Date, for goals: [Goal]) -> [GoalTask]? {
         guard goals.allSatisfy({ goalTasks[$0.id] != nil }) else { return nil }
-        let sorted = goals.flatMap { goalTasks[$0.id] ?? [] }.filter(isShown).sorted { $0.deadline < $1.deadline }
+        let sorted = goals.flatMap { goalTasks[$0.id] ?? [] }.filter { !isDeleted($0) }.sorted { $0.deadline < $1.deadline }
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: day)
 
@@ -69,13 +69,32 @@ extension TaskStore {
 
     // MARK: - Per task
 
+    /// The task as the lists hold it now, for a page opened with an older copy. That copy, if no list has it.
+    func latest(_ task: GoalTask) -> GoalTask {
+        goalTasks[task.gid]?.first { $0.id == task.id } ?? tasks.first { $0.id == task.id } ?? task
+    }
+
     /// Just completed here, or sent by the server as done (`status` is true).
     func isDone(_ task: GoalTask) -> Bool { removal(of: task).map { $0.removal == .complete && !$0.isUndoing } ?? task.status }
 
-    func isOverdue(_ task: GoalTask) -> Bool { !isDone(task) && DueDateText.isOverdue(task.deadline) }
+    /// Just deleted here, or sent by the server as deleted (removed, but not done).
+    func isDeleted(_ task: GoalTask) -> Bool {
+        removal(of: task).map { $0.removal == .delete && !$0.isUndoing } ?? (task.removedAt != nil && !task.status)
+    }
 
-    /// Hides tasks just deleted. Done ones stay, ticked, for as long as the server sends them.
-    func isShown(_ task: GoalTask) -> Bool { removal(of: task)?.removal != .delete }
+    func isOverdue(_ task: GoalTask) -> Bool {
+        !isDone(task) && !isDeleted(task) && DueDateText.isOverdue(task.deadline)
+    }
+
+    /// Neither completed nor deleted. The server refuses to do either to a task that already is.
+    func canRemove(_ task: GoalTask) -> Bool { removal(of: task) == nil && task.removedAt == nil && !task.status }
+
+    /// Hides a deleted task once it's too old to undo, when the server deletes it for good. Done ones stay,
+    /// ticked, for as long as the server sends them.
+    func isShown(_ task: GoalTask) -> Bool {
+        guard isDeleted(task), removal(of: task) == nil, let removedAt = task.removedAt else { return true }
+        return Date.now < removedAt.addingTimeInterval(TimeInterval(Self.undoTime.components.seconds))
+    }
 
     func removal(of task: GoalTask) -> RemovedTask? { removed.first { $0.task.id == task.id } }
 }

@@ -14,4 +14,7 @@ struct GoalTask: Identifiable, Hashable, Codable {
     var description: String?
     var status: Bool
     let createdAt: Date
+    /// When it was completed (`status` is true) or deleted (`status` is false). Nil if neither. The backend
+    /// removes the task for good 5 minutes later.
+    var removedAt: Date?
 }
