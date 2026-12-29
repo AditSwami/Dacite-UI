@@ -58,9 +58,11 @@ final class TaskStore {
         }
     }
 
-    /// Fetches every task of several goals, one goal after another.
+    /// Fetches every task of several goals, side by side.
     func loadTasks(for goals: [Goal]) async {
-        for goal in goals { await loadTasks(for: goal) }
+        await withTaskGroup(of: Void.self) { group in
+            for goal in goals { group.addTask { await self.loadTasks(for: goal) } }
+        }
     }
 
     // MARK: - Sign out
