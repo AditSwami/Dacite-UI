@@ -4,7 +4,8 @@
 //
 //  Suggested tasks, at most InboxStore.capacity at a time. Native List selection, like Mail:
 //  Select shows a checkbox on each message, Select All picks them all, and the bottom bar
-//  acts on the selection. Holding a row starts selecting with it; swiping marks it read or unread, or deletes it.
+//  acts on the selection. Holding a row starts selecting with it; swiping right accepts it or marks it read
+//  or unread, and swiping left deletes it.
 //  Rows run edge to edge with thin dividers. A search bar and goal tabs narrow the list.
 //  Display only: InboxStore decides what's shown and what happens; SessionCoordinator accepts and counts the clashes.
 //
@@ -40,12 +41,17 @@ struct InboxView: View {
                         .simultaneousGesture(LongPressGesture().onEnded { _ in startSelecting(with: item) },
                                              isEnabled: !isSelecting)
                         .swipeActions(edge: .leading) {
+                            // First, so a full swipe accepts.
+                            Button("Accept", systemImage: "checkmark") {
+                                Task { await session.acceptSuggestions([item.id]) }
+                            }
+                            .tint(Theme.accent)
                             if item.isUnread {
                                 Button("Read", systemImage: "envelope.open") { Task { await inbox.markRead(item) } }
-                                    .tint(Theme.accent)
+                                    .tint(Theme.raised)
                             } else {
                                 Button("Unread", systemImage: "envelope.badge") { Task { await inbox.markUnread(item) } }
-                                    .tint(Theme.accent)
+                                    .tint(Theme.raised)
                             }
                         }
                         // No full swipe: deleting can't be undone. Not a destructive role: iOS would animate the row

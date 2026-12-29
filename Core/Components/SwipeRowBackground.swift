@@ -2,7 +2,7 @@
 //  SwipeRowBackground.swift
 //  Dacite-UI
 //
-//  The card color behind a list row with swipe actions. Gives the row the same trailing corners it has at rest,
+//  The card color behind a list row with swipe actions. Gives the row the same corners it has at rest,
 //  so they stay as they are while it's swiped: rounded where the card ends, square where it meets another row.
 //
 
@@ -17,7 +17,10 @@ struct SwipeRowBackground: View {
     let isLast: Bool
 
     var body: some View {
-        UnevenRoundedRectangle(bottomTrailingRadius: isLast ? Self.radius : 0, topTrailingRadius: isFirst ? Self.radius : 0)
+        let top = isFirst ? Self.radius : 0
+        let bottom = isLast ? Self.radius : 0
+        UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom,
+                               bottomTrailingRadius: bottom, topTrailingRadius: top)
             .fill(Theme.surface)
     }
 }
