@@ -16,9 +16,9 @@ struct UserRepository {
                               auth: .none)
     }
 
-    /// GET users/get. Sends the refresh token and gets back the user with new tokens.
+    /// POST users/get. Sends the refresh token and gets back the user with new tokens.
     func refreshSession() async throws -> AuthResponse {
-        try await client.send("users/get", auth: .refresh)
+        try await client.send("users/get", method: .post, auth: .refresh)
     }
 
     func signUp(username: String, password: String) async throws -> AuthResponse {
