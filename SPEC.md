@@ -242,7 +242,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | Endpoint | Method | Body → Response | Used by |
 |---|---|---|---|
 | `/users/create` | POST | `{username, password}` → `UserAuth` | Sign up |
-| `/users/get/{username}/{password}` | GET | (path) → `UserAuth` | Sign in |
+| `/users/login` | POST | `{username, password}` → `UserAuth` | Sign in |
 | `/users/update` | PUT (Bearer) | `{username}` or `{password}` → `UserPublic` | Rename, change password |
 | `/logs/heatmap` | GET (Bearer) | `?start_date&end_date&timezone` (IANA name; days are counted in it) → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions |
 | `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Goal |
