@@ -29,7 +29,12 @@ final class UserPreferencesStore {
     /// Call whenever the signed-in username changes (sign in, rename, sign out).
     func userChanged(from oldName: String?, to newName: String?) {
         username = newName
-        if newName == nil { photo = nil }   // signing out drops the photo
+        // Signing out drops the photo and settings, so the next user doesn't inherit them.
+        if newName == nil {
+            photo = nil
+            notificationsEnabled = false
+            notificationsError = nil
+        }
         photoError = nil
     }
 

@@ -32,7 +32,7 @@ next. Don't bundle unrequested cleanups or renames into a change; mention them a
 - Create Account checks before sending: username 3–50 characters, password ≥ 8, passwords match.
 - Server errors appear under the fields in plain words (see *Errors*).
 - Sign in, sign up and sign out go through `SessionCoordinator` (`App/`), which then loads goals,
-  tasks and contributions side by side, and clears them on sign-out. ⏳ Both are still stubs.
+  tasks and contributions side by side, and clears them on sign-out, including when the session has expired.
 
 ### Today 🧪
 Not a feature: a screen (`App/TodayView.swift`) built from the Contributions, Inbox, Goals and
@@ -197,7 +197,7 @@ Top to bottom:
 3. **Stats** — two tiles: Goals completed (all tasks done) and Tasks completed (sum of daily activity). 🧪 zero until goals are wired.
 4. **Account** — Username → edit screen (optimistic rename, rolled back on failure). Password → new + confirm
    (≥ 8, must match), sent with `PUT /users/update`. Both close once the server accepts.
-5. **Settings** — Notifications switch (asks iOS for permission; stays off if refused; starts off each launch, nothing is saved on the device).
+5. **Settings** — Notifications switch (asks iOS for permission; stays off if refused; starts off each launch and after sign-out, nothing is saved on the device).
    MCP Connections ⏳ placeholder.
 6. **Sign Out** (confirmed).
 
