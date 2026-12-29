@@ -16,11 +16,12 @@ struct ReviewView: View {
             ReviewPager { review, week in WeekReviewPage(review: review, week: week) }
                 .navigationTitle("Review")
                 .navigationBarTitleDisplayMode(.large)
+                // Under the small title once scrolled, so swiping there still says which week it is.
+                .navigationSubtitle(Text(period, format: .interval.month(.wide).day()))
                 .toolbar {
                     // Same subtitle style as Today: readable under the large title, aligned with it.
                     ToolbarItem(placement: .largeSubtitle) {
-                        Text(store.reviewPeriod.lowerBound..<store.reviewPeriod.upperBound,
-                             format: .interval.month(.wide).day())
+                        Text(period, format: .interval.month(.wide).day())
                             .font(.headline)
                             .foregroundStyle(Theme.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -29,4 +30,7 @@ struct ReviewView: View {
                 .task(id: store.reviewWeek) { await store.loadReviewWeek() }
         }
     }
+
+    /// The shown week's days, in the form the date-interval format takes.
+    private var period: Range<Date> { store.reviewPeriod.lowerBound..<store.reviewPeriod.upperBound }
 }

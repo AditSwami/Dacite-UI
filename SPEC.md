@@ -162,7 +162,7 @@ is about the same completed tasks as the heat map, one week at a time.
 
 Weekly review. Native large "Review" title with the week it covers as its subtitle
 (e.g. December 20 – 26), styled like Today's. Weeks run Sunday to Saturday (`ContributionStore.reviewPeriod`).
-Swiping right shows the previous week, left the next; this week is the last.
+Swiping right shows the previous week, left the next; this week is the last. The dates stay under the title once it has collapsed.
 
 Each week is one page, and the whole page swipes:
 - **Average card**: the daily average as a whole number, with an arrow and the percentage up or down from the
