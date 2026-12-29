@@ -24,7 +24,8 @@ struct ReviewStoryLayout: View {
                         .font(.headline)
                         .foregroundStyle(Theme.accentText)
                 }
-                .listRowInsets(EdgeInsets())
+                // The list rounds the section's corners; this keeps the first and last lines clear of them.
+                .listRowInsets(EdgeInsets(top: 20, leading: 0, bottom: 20, trailing: 0))
             }
             .listRowBackground(Theme.background)
             Section {

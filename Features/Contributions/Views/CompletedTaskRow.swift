@@ -24,7 +24,7 @@ struct CompletedTaskRow: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
             }
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: "#\(task.id)")   // verbatim, so no thousands separator
                 .font(.footnote)
                 .monospacedDigit()

@@ -17,6 +17,8 @@ struct ReviewPager<Content: View>: View {
         TabView(selection: $store.reviewWeek) {
             ForEach(ContributionStore.reviewWeeks, id: \.self) { week in
                 content(store.weekReview(of: week), week)
+                    // Set here because a page reached by swiping otherwise gets a narrower right margin.
+                    .contentMargins(.horizontal, 16, for: .scrollContent)
                     .tag(week)
             }
         }
