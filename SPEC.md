@@ -68,10 +68,15 @@ Tasks features. Pulling down reloads contributions, goals and today's tasks. Top
    - Tasks the server sends as already done (`status` is true) show ticked and crossed out, and are never red.
 
 With no goals or no tasks, that section shows samples behind frosted glass (`FrostedPlaceholder`) with a
-message. Only Goals has a button, **Add goal**; tasks are added from a goal's page.
+message. Only Goals has a button, **Add goal**.
+
+With at least one goal, a **quick add** bar ("Add a task", `QuickAddBar`) sits at the bottom. While in use it shows a goal
+picker (first active goal by default) and a due date (today). Return adds the task and keeps the keyboard up. The undo bar
+sits above it.
 
 ### Goal 🧪
-Opened by tapping a goal in Today. Pulling down reloads its tasks and progress line. Top to bottom:
+Opened by tapping a goal in Today. Pulling down reloads its tasks and progress line. The quick add bar (see *Today*)
+sits at the bottom, without the goal picker: its tasks go to this goal. Top to bottom:
 1. **Title** — the goal's title in large text at the top of the page (wraps, never cut off). **+** in the toolbar → Add Task with this goal picked; **Edit** → ⏳ placeholder.
 2. **Due date** — "Due today", "Due Tue, Dec 22"… (`DueDateText`), in the same style as the date under "Today".
 3. **Description** — plain text under the date, in the same muted color, no card or heading; left out when empty.
@@ -99,7 +104,7 @@ and due date (date only), with **Save** at the bottom.
 ⏳ Changing the task's goal isn't possible: `/tasks/update` doesn't accept `gid`.
 
 ### Add Goal 🧪
-Opened from the **+** in Today's Goals header, or the **Add goal** button when there are no goals. Title and
+Opened from the **+** in Today's Goals header, or the **Add goal** button when there are no goals. The cursor starts in the title. Title and
 description are separate fields with their own headers, then the due date (date only). Three buttons below; greyed out
 when they can't be used:
 
@@ -114,7 +119,7 @@ shows under the due date.
 
 ### Add Task 🧪
 Opened from the **+** on a goal's page (that goal starts picked). Looks like Add Goal: title and description with
-their own headers, then the due date (date only) and the goal it's for.
+their own headers, then the due date (date only) and the goal it's for. The cursor starts in the title.
 **Same day** lists the other tasks, from every goal, due on the chosen date, styled like Focus tasks but with only the title and a tile naming the goal (`/tasks/get/forGoal/{gid}` for each goal).
 **Save** is at the bottom, greyed out until a goal is picked. The new task shows on its goal's page, and in Focus if
 due today. If it can't be saved, the reason shows under the goal.

@@ -44,6 +44,7 @@ struct TaskView: View {
             .listRowBackground(Color.clear)
         }
         .daciteListStyle()
+        .safeAreaInset(edge: .bottom) { UndoBar() }
         .animation(.snappy, value: isDone)
         .animation(.snappy, value: isDeleted)
         .navigationTitle(task.title)
