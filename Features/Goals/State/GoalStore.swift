@@ -34,6 +34,8 @@ final class GoalStore {
         do {
             goals = try await repo.getAll()
             errorMessage = nil
+        } catch let error as APIError where error.isCancelled {
+            // The user left the screen before the answer came: keep what's there.
         } catch {
             errorMessage = ErrorMessages.text(for: error, in: .general)
         }
@@ -63,14 +65,18 @@ final class GoalStore {
 
     /// Save sends the goal as active, Add to Queue as queued. True if the server saved it.
     func create(_ form: GoalForm, as status: GoalStatus) async -> Bool {
+        // Queuing doesn't need a free slot; only an active goal does.
+        guard status == .active ? canSave(form) : canQueue(form) else { return false }
+        isSaving = true   // greys the buttons, so a double tap can't make two goals
+        defer { isSaving = false }
+        saveError = nil
         do {
-            guard canSave(form) else { return false }
-            let res: Goal = try await self.repo.create(title: form.title, description: form.description, deadline: form.deadline, status: status)
-            goals.append(res)
+            let goal = try await repo.create(title: form.title, description: form.description, deadline: form.deadline, status: status)
+            goals.append(goal)
             errorMessage = nil
             return true
         } catch {
-            errorMessage = ErrorMessages.generic
+            saveError = ErrorMessages.text(for: error, in: .general)
             return false
         }
     }

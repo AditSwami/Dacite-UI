@@ -39,8 +39,10 @@ final class TaskStore {
         do {
             tasks = try await repo.getTodaysTasks(from: .daysFromToday(0), to: .daysFromToday(1))
             errorMessage = nil
+        } catch let error as APIError where error.isCancelled {
+            // The user left the screen before the answer came: keep what's there.
         } catch {
-            errorMessage = ErrorMessages.generic
+            errorMessage = ErrorMessages.text(for: error, in: .general)
         }
     }
 
@@ -79,19 +81,22 @@ final class TaskStore {
 
     // MARK: - Adding and editing
 
-    func canSave(_ form: TaskForm) -> Bool { form.isValid && !isSaving }
+    func canSave(_ form: TaskForm) -> Bool { form.isValid && form.goalID != nil && !isSaving }
 
     /// True if the server saved the task.
     func create(_ form: TaskForm) async -> Bool {
-        defer { isSaving = false }
+        guard canSave(form), let goalID = form.goalID else { return false }
         isSaving = true
+        defer { isSaving = false }
+        saveError = nil
         do {
-            guard let goalID = form.goalID else { return false }
-            let res = try await repo.create(gid: goalID, title: form.title, description: form.description, deadline: form.deadline)
-            tasks.append(res)
+            let task = try await repo.create(gid: goalID, title: form.title,
+                                             description: form.description.isEmpty ? nil : form.description,
+                                             deadline: form.deadline)
+            add(task)   // Today's list and the goal's page
             return true
         } catch {
-            saveError = ErrorMessages.generic
+            saveError = ErrorMessages.text(for: error, in: .general)
             return false
         }
     }

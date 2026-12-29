@@ -25,4 +25,10 @@ enum APIError: Error {
 
     /// The token is missing, wrong or expired. Outside sign-in this means "sign in again".
     var isUnauthorized: Bool { status == 401 }
+
+    /// The app dropped the request itself, usually because the user left the screen. Not worth a message.
+    var isCancelled: Bool {
+        if case .transport(let error) = self { return error.code == .cancelled }
+        return false
+    }
 }

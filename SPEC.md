@@ -94,7 +94,7 @@ and due date (date only), with **Save** at the bottom.
 ⏳ Save doesn't send anything yet: `TaskStore.update(_:with:)` and the field rules in `TaskForm` are stubs.
 ⏳ Changing the task's goal isn't possible: `/tasks/update` doesn't accept `gid`.
 
-### Add Goal ⏳
+### Add Goal 🧪
 Opened from the **+** in Today's Goals header, or the **Add goal** button when there are no goals. Title and
 description are separate fields with their own headers, then the due date (date only). Three buttons below; greyed out
 when they can't be used:
@@ -104,16 +104,18 @@ when they can't be used:
 | 0–2 | on | on | off |
 | 3 (full) | off | on | on |
 
-⏳ The buttons don't send anything yet: `GoalStore.create(_:as:)`, `GoalStore.replaceGoal(with:)` and the field
-rules in `GoalForm` are stubs.
+**Save** and **Add to Queue** send the goal and close the page once the server accepts it; if it doesn't, the reason
+shows under the due date.
+⏳ Replace Goal doesn't send anything yet: `GoalStore.replaceGoal(with:)` and the field rules in `GoalForm` are stubs.
 
-### Add Task ⏳
+### Add Task 🧪
 Opened from the **+** on a goal's page (that goal starts picked). Looks like Add Goal: title and description with
 their own headers, then the due date (date only) and the goal it's for.
 **Same day** lists the other tasks, from every goal, due on the chosen date, styled like Focus tasks but with only the title and a tile naming the goal (`/tasks/get/forGoal/{gid}` for each goal).
-**Save** is at the bottom.
+**Save** is at the bottom, greyed out until a goal is picked. The new task shows on its goal's page, and in Focus if
+due today. If it can't be saved, the reason shows under the goal.
 
-⏳ Save doesn't send anything yet: `TaskStore.create(_:)` and the field rules in `TaskForm` are stubs.
+⏳ The field rules in `TaskForm` are stubs.
 Until every goal's tasks have loaded, Same day says "Can’t check for other tasks yet" (`TaskStore.tasks(dueOn:for:)`).
 
 ### Inbox 🧪
@@ -279,12 +281,16 @@ The backend sends `{"error": {"code", "message", "details"}}`; FastAPI's own err
 | `unauthorized` (401) | sign in | That password isn't right… |
 | `unauthorized` (401) | anywhere else | Your session expired. Sign in again. (signs out) |
 | `username_taken`, `unique_violation` (409) | sign up / rename | That username is taken… |
+| `validation_error` (422) with `details[]` | any | "Field: reason." from the first bad field |
+| `goal_limit_reached` | any | You already have the most active goals allowed… |
 | `value_missing` (400) | any | Something required is missing… |
 | FastAPI 422 `detail[]` | any | "Field: reason." from the first bad field |
 | `*_create_failed`, `*_delete_failed` (500) | any | Couldn't be saved/deleted. Try again… |
 | `database_unavailable` (503) | any | Dacite can't reach its database… |
 | 404/405 without a code | any | Feature isn't on the server yet… |
 | No connection / timeout | any | You're offline / Can't reach the server… |
+
+Contributions, goals and today's tasks ignore a request cancelled because the user left the screen.
 
 New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages`.
 
