@@ -183,7 +183,7 @@ Rules (`ContributionStore+Review`):
 
 A week is fetched when shown (and again each time, or by pulling down), and the week before it is fetched ahead.
 While it loads there's a spinner. If it can't be fetched: the reason and **Try Again**; a week already on screen
-stays there. With no goals: "No goals yet".
+stays there. With no goals: "No goals yet". Signing out forgets the fetched weeks and returns to this week.
 
 ### Profile ✅ (stats 🧪)
 A tab, not a feature: its screen and account/settings code live in `Features/User`

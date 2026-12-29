@@ -139,6 +139,13 @@ final class ContributionStore {
         return firstDay...lastDay
     }
 
+    /// Forgets the fetched weeks and goes back to this week, so the next account never sees this one's.
+    func resetReview() {
+        reviewWeek = 0
+        reviews = [:]
+        reviewErrorMessage = nil
+    }
+
     /// Fetches the week Review is showing, then the week before if it isn't loaded, so swiping back is instant.
     func loadReviewWeek() async {
         let week = reviewWeek
