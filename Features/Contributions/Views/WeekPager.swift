@@ -22,7 +22,8 @@ struct WeekPager: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(ContributionStore.reviewWeeks, id: \.self) { week in
-                    WeekGraph(week: week)
+                    WeekGraph(days: store.reviewDays[week] ?? [], peak: store.reviewPeak(of: week),
+                              period: store.reviewPeriod(of: week))
                         .padding([.horizontal, .bottom], 16)   // the graph leaves its own space on top
                         .containerRelativeFrame(.horizontal)
                 }

@@ -160,13 +160,23 @@ shows the same completed-task counts as the heat map, one week at a time.
 
 Weekly review. Native large "Review" title with the week it covers as its subtitle
 (e.g. December 20 – 26), styled like Today's. Which week that is comes from `ContributionStore.reviewPeriod`
-(⏳ placeholder: Sun–Sat weeks).
-- **Week graph** — right under the title: one bar per day, from `/logs/heatmap`. The left-hand axis shows one number, the busiest
+(⏳ placeholder: Sun–Sat weeks). Swiping right shows the previous week, left the next; this week is the last.
+
+Three layouts are up for comparison, picked with a temporary segmented control at the bottom (remove it once
+one is chosen). In all three the whole page swipes between weeks.
+⏳ Their numbers are **sample data** (`WeekReview.sample`, through `ContributionStore.weekReview(of:)`); the real
+week and the rules (up or down, which goals need work, headline and advice) aren't decided yet.
+- **Summary**: daily average with the change since last week, the week graph, advice, each goal's count
+  (with "Needs work"), then the completed tasks with their ids.
+- **Story**: no chart. A headline, the week in a sentence, advice, and goals that open to their completed tasks.
+- **Compare**: this week's and last week's totals side by side, the change, two bars per goal, and a link to
+  the completed tasks.
+
+A fourth choice, **Current**, is the live graph:
+- **Week graph**: one bar per day, from `/logs/heatmap`. The left-hand axis shows one number, the busiest
   day's task count, level with the top of its bar (no lines across). A week with no tasks shows no number.
-  Swipe right for the previous week, left for the next; the dates in the subtitle follow. This week is the
-  last one: swiping past it nudges the graph, with a haptic thud, and it springs back.
+  Only the graph swipes: swiping past this week nudges it, with a haptic thud, and it springs back.
   ⏳ Errors aren't shown yet (`ContributionStore.loadReviewWeek()`): a week that can't be fetched shows no bars.
-- The rest of the review isn't built yet.
 
 ### Profile ✅ (stats 🧪)
 A tab, not a feature: its screen and account/settings code live in `Features/User`
@@ -272,7 +282,7 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 ## Not done yet
 - Contributions: `ContributionRepository` exists, but `ContributionStore.load()` doesn't call it yet.
 - Inbox errors, search and goal filter.
-- Queue screen, saving an edited task, the edit goal screen, the rest of the Review tab.
+- Queue screen, saving an edited task, the edit goal screen, real data and a chosen layout for Review.
 - Renewing the access token when it expires while the app is open.
 - Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
 - MCP Connections screen; notifications are allowed but nothing is scheduled yet.

@@ -9,15 +9,16 @@ import Charts
 import SwiftUI
 
 struct WeekGraph: View {
-    @Environment(ContributionStore.self) private var store
-    /// One of `ContributionStore.reviewWeeks`.
-    let week: Int
+    /// The week's days; empty until they have loaded.
+    let days: [ContributionDay]
+    /// Tasks on the busiest day, the one number on the left.
+    let peak: Int
+    /// First and last day of the week.
+    let period: ClosedRange<Date>
 
     var body: some View {
-        let days = store.reviewDays[week] ?? []
-        let peak = store.reviewPeak(of: week)
         let height = max(peak, ContributionStore.reviewMinimumScale)
-        Chart(days) { day in
+        return Chart(days) { day in
             BarMark(x: .value("Day", day.date, unit: .day), y: .value("Tasks", day.count), width: .fixed(20))
                 .foregroundStyle(Theme.accent)
                 .clipShape(.rect(cornerRadius: 4))
@@ -46,7 +47,6 @@ struct WeekGraph: View {
 
     /// Midnight to midnight around the whole week, so every day has its slot even before it loads.
     private var xDomain: ClosedRange<Date> {
-        let period = store.reviewPeriod(of: week)
         let end = Calendar.current.date(byAdding: .day, value: 1, to: period.upperBound) ?? period.upperBound
         return period.lowerBound...end
     }

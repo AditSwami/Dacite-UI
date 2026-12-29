@@ -146,6 +146,14 @@ final class ContributionStore {
     /// Tasks completed on the busiest day of one of `reviewWeeks`; 0 when there are none or it hasn't loaded.
     func reviewPeak(of week: Int) -> Int { reviewDays[week]?.map(\.count).max() ?? 0 }
 
+    /// Everything the Review layouts show about one of `reviewWeeks`.
+    func weekReview(of week: Int) -> WeekReview {
+        // TODO(Adit): replace the sample with the week fetched from the backend, and decide the rules (what
+        // counts as up/down, which goals need work, how the current unfinished week compares, the headline
+        // and advice wording).
+        WeekReview.sample(week: week, firstDay: reviewPeriod(of: week).lowerBound)
+    }
+
     /// Fetches the week Review is showing.
     func loadReviewWeek() async {
         let week = reviewWeek
