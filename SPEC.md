@@ -166,7 +166,12 @@ Swiping right shows the previous week, left the next; this week is the last. The
 
 Each week is one page, and the whole page swipes:
 - **Average card**: the daily average as a whole number, with an arrow and the percentage up or down from the
-  week before, above the week graph: one bar per day, with only the busiest day's task count on the left.
+  week before, above the week graph: one bar per day. The graph is always the same height and the busiest day
+  fills it, with only that day's count on the left. A dashed line marks the daily average, labelled "avg" on the right.
+- **One day**: tapping a day's column picks it (not days still to come). The other bars turn grey, the date
+  under the title becomes that day, the card reads "Tasks completed" with that day's count and no percentage, and
+  Goals lists only goals with tasks finished that day ("Nothing finished this day" if none). Tapping the day
+  again or beside the graph, changing week or leaving the tab goes back to the week.
 - **Goals**: a card per goal with two bars (the shown week and the one before) and "Needs work" when marked.
   A goal with finished tasks also has a dropdown, closed at first: "View 4 tasks" / "Hide tasks".
   It lists each task with its weekday and id.
@@ -214,7 +219,6 @@ Top to bottom:
 | Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
 | Goal progress line length | 60 days, counting today | `ContributionStore.goalDaysShown` |
 | Review weeks to swipe through | 52, counting this one | `ContributionStore.reviewWeeksShown` |
-| Review graph minimum height | 5 tasks | `ContributionStore.reviewMinimumScale` |
 | Review daily average | whole number; this week over the days so far | `ContributionStore+Review` |
 | Review percentage | daily average against the week before; hidden at 0 | `ContributionStore+Review` |
 | Review "Needs work" | one goal: furthest behind the week before at the same rate | `ContributionStore+Review` |

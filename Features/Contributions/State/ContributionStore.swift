@@ -18,8 +18,6 @@ final class ContributionStore {
     static let reviewWeeksShown = 52
     /// How many days a goal's progress line covers, counting today.
     static let goalDaysShown = 60
-    /// Review's graph is at least this many tasks tall, so a one-task day doesn't fill it.
-    static let reviewMinimumScale = 5
     /// Every week Review can show, oldest first: 0 is this week, -1 the one before.
     /// Ends at 0, so a future week can never be reached.
     static let reviewWeeks = Array((1 - reviewWeeksShown)...0)
@@ -35,7 +33,11 @@ final class ContributionStore {
     private(set) var goalDays: [Goal.ID: [ContributionDay]] = [:]
 
     /// The week Review is showing, one of `reviewWeeks`.
-    var reviewWeek = 0
+    var reviewWeek = 0 {
+        didSet { if reviewWeek != oldValue { reviewDay = nil } }
+    }
+    /// Start of the day picked on Review's graph; nil shows the whole week.
+    private(set) var reviewDay: Date?
     /// What the server sent for each week Review has fetched. A week that isn't here hasn't loaded.
     private(set) var reviews: [Int: ReviewLog] = [:]
     /// Ready to show when the shown week couldn't be fetched.
@@ -139,9 +141,21 @@ final class ContributionStore {
         return firstDay...lastDay
     }
 
+    /// Picks a day of the shown week. The same day again, or nil, goes back to the week; a future day does nothing.
+    func selectReviewDay(_ date: Date?) {
+        guard let date else {
+            reviewDay = nil
+            return
+        }
+        let day = calendar.startOfDay(for: date)
+        guard day <= calendar.startOfDay(for: .now) else { return }
+        reviewDay = reviewDay == day ? nil : day
+    }
+
     /// Forgets the fetched weeks and goes back to this week, so the next account never sees this one's.
     func resetReview() {
         reviewWeek = 0
+        reviewDay = nil
         reviews = [:]
         reviewErrorMessage = nil
     }

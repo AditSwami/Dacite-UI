@@ -3,7 +3,7 @@
 //  Dacite-UI
 //
 //  Works out what the Review tab shows about a fetched week: the daily average and how it moved,
-//  the graph's days, and the goals, including which one needs work.
+//  the graph's days, the goals (including which one needs work), and the view of a single picked day.
 //
 
 import Foundation
@@ -17,10 +17,17 @@ extension ContributionStore {
 
         let counted = daysCounted(in: week, from: firstDay)
         let days = contributionDays(of: log, from: firstDay)
-        let goals = goalReviews(of: log, week: week, daysCounted: counted)
-        let largest = goals.map { max($0.count, $0.previousCount) }.max() ?? 0
+        // The picked day is only among the days of its own week.
+        let selected = days.first { $0.date == reviewDay }
+        let goals = selected.map { goalReviews(of: log, on: $0.date) }
+            ?? goalReviews(of: log, week: week, daysCounted: counted)
+        let largest = goals.map { max($0.count, $0.previousCount ?? 0) }.max() ?? 0
 
-        return WeekReview(average: Int((Double(log.total) / Double(counted)).rounded()),
+        let average = Double(log.total) / Double(counted)
+
+        return WeekReview(average: Int(average.rounded()),
+                          exactAverage: average,
+                          selectedDay: selected,
                           changePercent: changePercent(of: log, week: week, daysCounted: counted),
                           busiestCount: days.map(\.count).max() ?? 0,
                           days: days,
@@ -63,16 +70,32 @@ extension ContributionStore {
         let shown = week == 0 ? log.goals : log.goals.filter { $0.count > 0 || $0.previousCount > 0 }
         let weakest = week < 0 || log.total > 0 ? goalNeedingWork(in: shown, daysCounted: daysCounted) : nil
         return shown.map { goal in
-            GoalReview(id: goal.gid,
-                       title: goal.title ?? "Deleted goal",
-                       count: goal.count,
-                       previousCount: goal.previousCount,
-                       needsWork: goal.gid == weakest,
-                       tasks: goal.tasks.map { task in
-                           CompletedTask(id: task.tid, gid: goal.gid, title: task.title ?? "Finished task",
-                                         completedAt: task.completionTime)
-                       })
+            goalReview(of: goal, count: goal.count, previousCount: goal.previousCount,
+                       needsWork: goal.gid == weakest, tasks: goal.tasks)
         }
+    }
+
+    /// Only the goals with tasks finished on one day, with just those tasks. Nothing is compared.
+    private func goalReviews(of log: ReviewLog, on day: Date) -> [GoalReview] {
+        log.goals.compactMap { goal in
+            let tasks = goal.tasks.filter { calendar.isDate($0.completionTime, inSameDayAs: day) }
+            guard !tasks.isEmpty else { return nil }
+            return goalReview(of: goal, count: tasks.count, previousCount: nil, needsWork: false, tasks: tasks)
+        }
+    }
+
+    /// One goal as the page shows it, with names filled in for what the server no longer has.
+    private func goalReview(of goal: GoalLog, count: Int, previousCount: Int?, needsWork: Bool,
+                            tasks: [TaskLog]) -> GoalReview {
+        GoalReview(id: goal.gid,
+                   title: goal.title ?? "Deleted goal",
+                   count: count,
+                   previousCount: previousCount,
+                   needsWork: needsWork,
+                   tasks: tasks.map { task in
+                       CompletedTask(id: task.tid, gid: goal.gid, title: task.title ?? "Finished task",
+                                     completedAt: task.completionTime)
+                   })
     }
 
     /// The goal furthest behind its week before, at the same rate per day; the first one on a tie.

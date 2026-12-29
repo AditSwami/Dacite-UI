@@ -3,7 +3,7 @@
 //  Dacite-UI
 //
 //  One week of the Review tab: the daily average and graph, then a card for each goal
-//  with its two weeks and, folded away, the tasks finished for it. Pulling down fetches it again.
+//  with its two weeks and, folded away, the tasks finished for it. Tapping a bar narrows the page to that day. Pulling down fetches it again.
 //
 
 import SwiftUI
@@ -19,11 +19,22 @@ struct WeekReviewPage: View {
             Section {
                 VStack(alignment: .leading, spacing: 16) {
                     ReviewAverage(review: review)
-                    WeekGraph(days: review.days, peak: review.busiestCount, period: store.reviewPeriod(of: week))
+                    WeekGraph(days: review.days, peak: review.busiestCount, average: review.exactAverage,
+                              selectedDay: review.selectedDay?.date, period: store.reviewPeriod(of: week),
+                              onSelect: store.selectReviewDay)
                 }
                 .padding(.vertical, 8)
             }
             .daciteRows()
+            if review.selectedDay != nil && review.goals.isEmpty {
+                Section {
+                    Text("Nothing finished this day")
+                        .foregroundStyle(Theme.textSecondary)
+                } header: {
+                    SectionHeader(title: "Goals")
+                }
+                .daciteRows()
+            }
             ForEach(review.goals) { goal in
                 Section {
                     GoalCompareRow(goal: goal, scale: review.scale, isCurrentWeek: week == 0)
@@ -41,5 +52,7 @@ struct WeekReviewPage: View {
         }
         .daciteListStyle()
         .refreshable { await store.loadReviewWeek() }
+        // Only on the shown week, so swiping away from a picked day doesn't buzz.
+        .sensoryFeedback(.selection, trigger: review.selectedDay?.date) { _, _ in week == store.reviewWeek }
     }
 }
