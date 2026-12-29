@@ -13,15 +13,29 @@ struct ReviewPager<Content: View>: View {
     @ViewBuilder let content: (WeekReview, Int) -> Content
 
     var body: some View {
-        @Bindable var store = store
-        TabView(selection: $store.reviewWeek) {
-            ForEach(ContributionStore.reviewWeeks, id: \.self) { week in
-                page(of: week)
-                    .tag(week)
+        // Not a paged TabView: that skipped weeks and stopped between pages once a page was scrolled down.
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(ContributionStore.reviewWeeks, id: \.self) { week in
+                    page(of: week)
+                        .containerRelativeFrame(.horizontal)
+                }
             }
+            .scrollTargetLayout()
         }
-        .tabViewStyle(.page(indexDisplayMode: .never))
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: shownWeek)
+        .defaultScrollAnchor(.trailing)   // this week is the last page
+        .scrollIndicators(.hidden)
         .background(Theme.background)
+    }
+
+    /// The store's week, as the optional a scroll position needs.
+    private var shownWeek: Binding<Int?> {
+        Binding(get: { store.reviewWeek },
+                set: { week in
+                    if let week { store.reviewWeek = week }
+                })
     }
 
     @ViewBuilder private func page(of week: Int) -> some View {
