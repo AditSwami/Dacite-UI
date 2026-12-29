@@ -10,6 +10,7 @@ import SwiftUI
 
 struct ProfileView: View {
     @Environment(UserStore.self) private var store
+    @Environment(SessionCoordinator.self) private var session
     @State private var confirmingSignOut = false
 
     var body: some View {
@@ -39,7 +40,7 @@ struct ProfileView: View {
                 Section {
                     Button("Sign Out", role: .destructive) { confirmingSignOut = true }
                         .confirmationDialog("Sign out of Dacite?", isPresented: $confirmingSignOut, titleVisibility: .visible) {
-                            Button("Sign Out", role: .destructive) { store.signOut() }
+                            Button("Sign Out", role: .destructive) { session.signOut() }
                         }
                 }
                 .daciteRows()

@@ -2,7 +2,8 @@
 //  GoalStore.swift
 //  Dacite-UI
 //
-//  The user's goals.
+//  The user's goals as the backend sent them, plus what's worked out from their tasks:
+//  done/total, pace and the short name used on chips.
 //
 
 import Foundation
@@ -10,9 +11,91 @@ import Observation
 
 @Observable @MainActor
 final class GoalStore {
-    private(set) var goals: [GoalSummary]
+    /// How many goals can be active at once.
+    static let capacity = 3
 
-    init(goals: [GoalSummary]) {
-        self.goals = goals
+    private(set) var goals: [Goal] = []
+    /// Task counts per goal. Goals missing here count as 0/0.
+    private(set) var taskCounts: [Goal.ID: TaskCounts] = [:]
+
+    private(set) var errorMessage: String?
+    private(set) var isSaving = false
+    /// Ready-to-show text for the Add Goal screen.
+    private(set) var saveError: String?
+    private let repo: GoalRepository
+
+    init(repo: GoalRepository) {
+        self.repo = repo
     }
+
+    // MARK: - Loading
+
+    func getAll() async {
+        do {
+            goals = try await repo.getAll()
+            errorMessage = nil
+        } catch {
+            errorMessage = ErrorMessages.text(for: error, in: .general)
+        }
+    }
+
+    // MARK: - Adding
+
+    /// Every active goal slot is taken. Queued and closed goals don't count.
+    var isFull: Bool { goals.count { $0.status == .active } >= Self.capacity }
+
+    func canSave(_ form: GoalForm) -> Bool { canQueue(form) && !isFull }
+
+    func canQueue(_ form: GoalForm) -> Bool { form.isValid && !isSaving }
+
+    func canReplace(with form: GoalForm) -> Bool { canQueue(form) && !goals.isEmpty }
+
+    /// Save sends the goal as active, Add to Queue as queued. True if the server saved it.
+    func create(_ form: GoalForm, as status: GoalStatus) async -> Bool {
+        do {
+            guard canSave(form) else { return false }
+            let res: Goal = try await self.repo.create(title: form.title, description: form.description, deadline: form.deadline, status: status)
+            goals.append(res)
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = ErrorMessages.generic
+            return false
+        }
+    }
+
+    /// True if the new goal took an active goal's place.
+    func replaceGoal(with form: GoalForm) async -> Bool {
+        // TODO(Adit): decide which active goal gives up its place (the user probably picks it) and
+        // whether it goes to the queue or is closed, then save the new goal as active.
+        false
+    }
+
+    func clearSaveError() { saveError = nil }
+
+    // MARK: - Per goal
+
+    func done(_ goal: Goal) -> Int { taskCounts[goal.id]?.done ?? 0 }
+
+    func total(_ goal: Goal) -> Int { taskCounts[goal.id]?.total ?? 0 }
+
+    func progress(_ goal: Goal) -> Double {
+        let total = total(goal)
+        return total == 0 ? 0 : Double(done(goal)) / Double(total)
+    }
+
+    func isOnPace(_ goal: Goal) -> Bool {
+        // TODO(Adit): true when the goal finishes by its deadline at its current pace
+        // (the old model compared a projected finish date with the due date). Placeholder: always on pace.
+        true
+    }
+
+    /// One or two words for chips ("Dacite", "Yoopa").
+    func shortName(_ goal: Goal) -> String {
+        // TODO(Adit): decide how a short name is made (the backend has no field for it). Placeholder: the title.
+        goal.title
+    }
+
+    /// The short name of the goal with this id; nil if it isn't loaded.
+    func shortName(for id: Goal.ID) -> String? { goals.first { $0.id == id }.map(shortName) }
 }

@@ -24,19 +24,25 @@ next. Don't bundle unrequested cleanups or renames into a change; mention them a
 ## Screens
 
 ### Sign in / Create account ✅
-- Shown whenever there is no signed-in user. Every launch starts signed out (nothing is stored on disk).
+- Shown whenever there is no signed-in user. On launch, `LaunchView` (same look as the system launch screen)
+  stays up until the saved session is checked, then the tabs or this page appear.
+- The 30-day refresh token is saved in the Keychain (`TokenStore`) and removed on sign-out; the 1-hour access
+  token stays in memory. `UserStore.launchSignIn()` signs in with it on launch; a 401 signs out.
 - Native segmented picker switches Sign In ⇄ Create Account. One form card, one primary button.
 - Create Account checks before sending: username 3–50 characters, password ≥ 8, passwords match.
 - Server errors appear under the fields in plain words (see *Errors*).
+- Sign in, sign up and sign out go through `SessionCoordinator` (`App/`), which then loads goals,
+  tasks and contributions side by side, and clears them on sign-out. ⏳ Both are still stubs.
 
 ### Today 🧪
 Not a feature: a screen (`App/TodayView.swift`) built from the Contributions, Inbox, Goals and
-Tasks features. Top to bottom:
+Tasks features. Pulling down reloads contributions, goals and today's tasks. Top to bottom:
 1. **Header** — native navigation bar: large "Today" title with the date (e.g. Friday, December 18) as its subtitle; collapses to an inline title on scroll. Archive button in the toolbar → Queue ⏳.
 2. **Contributions** — heat map of tasks completed, last 20 weeks, one column per week (Sun–Sat, no row labels).
-   Native glass chips above it: **All** plus each goal's short name. Picking a chip shows only that goal's activity.
+   Short month names (Sep, Oct…) run along the top, each over the week holding the 1st.
    A day is only what the server sends, `{date, count}`; its shade, "today" and "future" are worked out by
-   `ContributionStore`. ⏳ Fetching (`ContributionStore.load()`) is still a stub, so the map is empty.
+   `ContributionStore`. It always covers all goals.
+   If it can't be fetched, a random sample map shows behind frosted glass: "Could not pull contribution graph".
    Today's square is outlined; future days are faded. Legend ("Less … More") under the card.
 3. **Inbox is full** — shown **only when the inbox holds 10 suggestions**. Says how many wait in the
    queue. Tapping it switches to the Inbox tab.
@@ -44,7 +50,55 @@ Tasks features. Top to bottom:
    by longest time since last worked on. Each row: title, done/total, progress bar, due date, on/behind
    pace. A goal that is behind pace and has had no task done for 5+ days shows a small red
    "Untouched for N days" warning. On-pace goals never show it.
-5. **Focus** — today's tasks. Checkbox completes a task (haptic); overdue tasks are red.
+5. **Focus** — today's tasks, in the same rows as a goal's page, but with the due date and the goal each is from as two tiles side by side. Checkbox completes a task (haptic); overdue tasks are red.
+   Completing draws a line through the title; swiping a task left deletes it. Either can be undone for 5 minutes, from the
+   bar above the tab bar or by tapping the checkbox again; leaving the app ends that time early.
+   - **Completing** tells the server at once and counts in the contributions (heat map, goal line, Review). Undoing calls
+     `/tasks/undoComplete/{tid}` and takes it back out; if that fails the task stays done, with the reason shown and
+     another 5 minutes to retry. After that the task stays in the list as done and can't be unticked.
+   - **Deleting** tells the server only once the 5 minutes are up, because the server can't undo it.
+   - If completing or deleting fails, the task is put back, with the reason shown.
+   - Tasks the server sends as already done (`status` is true) show ticked and crossed out, and are never red.
+
+With no goals or no tasks, that section shows samples behind frosted glass (`FrostedPlaceholder`) with a
+message. Only Goals has a button, **Add goal**; tasks are added from a goal's page.
+
+### Goal 🧪
+Opened by tapping a goal in Today. Pulling down reloads its tasks and progress line. Top to bottom:
+1. **Title** — the goal's title in large text at the top of the page (wraps, never cut off). **+** in the toolbar → Add Task with this goal picked; **Edit** → ⏳ placeholder.
+2. **Due date** — "Due today", "Due Tue, Dec 22"… (`DueDateText`), in the same style as the date under "Today".
+3. **Description** — plain text under the date, in the same muted color, no card or heading; left out when empty.
+4. **Progress line** — a small accent-colored line with no axes: tasks completed for this goal per day over the last 60 days,
+   from `/logs/goalmap`. Busy days are bright, quiet ones fade; nothing done yet is a flat line. The line runs on a little past both ends and fades away; real days are never faded.
+   ⏳ Errors are a stub (`ContributionStore.loadGoalDays(for:)`): a failed fetch shows no line.
+5. **Tasks** — one card per stretch of time, styled like Today's Goals: Overdue, Today, Tomorrow, Next 7 days,
+   Next 30 days, 30+ days (empty ones are left out, soonest first). There is no "Tasks" heading. Each task: checkbox,
+   title, due date (overdue is red) and a chevron. Completing, deleting and undoing work as in Today's Focus; tapping the rest
+   opens the task's page (⏳ placeholder).
+   With no tasks: "No tasks available right now". From `/tasks/get/forGoal/{gid}`.
+   ⏳ Errors are a stub (`TaskStore.loadTasks(for:)`): a failed fetch keeps the spinner.
+
+### Add Goal ⏳
+Opened from the **+** in Today's Goals header, or the **Add goal** button when there are no goals. Title and
+description are separate fields with their own headers, then the due date (date only). Three buttons below; greyed out
+when they can't be used:
+
+| Active goals | Save | Add to Queue | Replace Goal (red) |
+|---|---|---|---|
+| 0–2 | on | on | off |
+| 3 (full) | off | on | on |
+
+⏳ The buttons don't send anything yet: `GoalStore.create(_:as:)`, `GoalStore.replaceGoal(with:)` and the field
+rules in `GoalForm` are stubs.
+
+### Add Task ⏳
+Opened from the **+** on a goal's page (that goal starts picked). Looks like Add Goal: title and description with
+their own headers, then the due date (date only) and the goal it's for.
+**Same day** lists the other tasks, from every goal, due on the chosen date, styled like Focus tasks but with only the title and a tile naming the goal (`/tasks/get/forGoal/{gid}` for each goal).
+**Save** is at the bottom.
+
+⏳ Save doesn't send anything yet: `TaskStore.create(_:)` and the field rules in `TaskForm` are stubs.
+Until every goal's tasks have loaded, Same day says "Can’t check for other tasks yet" (`TaskStore.tasks(dueOn:for:)`).
 
 ### Inbox 🧪
 - Suggested tasks waiting for review. **At most 10 are shown.** Extra suggestions wait in a queue
@@ -57,8 +111,19 @@ Tasks features. Top to bottom:
   While selecting, the tab bar is replaced by **Dismiss · N Selected · Accept**.
 - The tab badge shows how many suggestions are visible.
 
-### Review ⏳
-Weekly review. Placeholder screen.
+### Review 🧪
+A tab, not a feature: its screen and state live in `Features/Contributions` (`ContributionStore`), because it
+shows the same completed-task counts as the heat map, one week at a time.
+
+Weekly review. Native large "Review" title with the week it covers as its subtitle
+(e.g. December 20 – 26), styled like Today's. Which week that is comes from `ContributionStore.reviewPeriod`
+(⏳ placeholder: Sun–Sat weeks).
+- **Week graph** — right under the title: one bar per day, from `/logs/heatmap`. The left-hand axis shows one number, the busiest
+  day's task count, level with the top of its bar (no lines across). A week with no tasks shows no number.
+  Swipe right for the previous week, left for the next; the dates in the subtitle follow. This week is the
+  last one: swiping past it nudges the graph, with a haptic thud, and it springs back.
+  ⏳ Errors aren't shown yet (`ContributionStore.loadReviewWeek()`): a week that can't be fetched shows no bars.
+- The rest of the review isn't built yet.
 
 ### Profile ✅ (stats 🧪)
 A tab, not a feature: its screen and account/settings code live in `Features/User`
@@ -83,14 +148,20 @@ Top to bottom:
 | Rule | Value | Where |
 |---|---|---|
 | Inbox capacity | 10 | `InboxStore.capacity` |
+| Active goals at once | 3 | `GoalStore.capacity` |
+| Goal task groups | 7 and 30 days | `TaskStore.soonDays`, `TaskStore.laterDays` |
+| Time to undo a completed or deleted task | 5 minutes | `TaskStore.undoTime` |
 | Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
+| Goal progress line length | 60 days, counting today | `ContributionStore.goalDaysShown` |
+| Review weeks to swipe through | 52, counting this one | `ContributionStore.reviewWeeksShown` |
+| Review graph minimum height | 5 tasks | `ContributionStore.reviewMinimumScale` |
 | "This week" for goal ranking | 7 days | ⏳ not in code yet (belongs on `GoalStore`) |
 | Untouched-goal warning | behind pace and 5+ days idle | ⏳ not in code yet (belongs on `GoalStore`) |
 | Heat map shades | 0, 1, 2, 3–4, 5+ tasks | `ContributionStore.level(for:)` |
 | Username / password | 3–50 / ≥ 8 | `UserRules` (mirrors `Dacite/Users/Models.py`) |
 | Profile photo size | longest side 600 px, JPEG | `UserPreferencesStore.photoMaxPixels` |
 | Due-date wording | "Due today", "2 days overdue"… | `DueDateText` |
-| Colors | v4 palette, accent #5E6AD2 | `Theme` |
+| Colors | browns #0E0B09 / #1A1411, text #E8E8E8, accent #9AD0DE, red #DA2C38 | `Theme` |
 
 ---
 
@@ -103,12 +174,24 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/users/create` | POST | `{username, password}` → `UserAuth` | Sign up |
 | `/users/get/{username}/{password}` | GET | (path) → `UserAuth` | Sign in |
 | `/users/update` | PUT (Bearer) | `{username}` or `{password}` → `UserPublic` | Rename, change password |
-| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date` → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions (repo only) |
-| `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Contributions, one goal (repo only) |
-| `/goals`, `/tasks` | — | — | ⏳ not wired yet |
+| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date` → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions, Review |
+| `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Goal |
+| `/goals/create` | POST (Bearer) | `{title, description, deadline, status}` → `GoalPublic` | Add Goal (repo only) |
+| `/goals/getall` | GET (Bearer) | → `[GoalPublic]` | Today |
+| `/goals/get/{goal_id}` | GET (Bearer) | → `GoalPublic` | repo only |
+| `/goals/update` | PUT (Bearer) | `{id}` + any of `title, description, deadline, status` → `GoalPublic` | repo only |
+| `/goals/delete/{goal_id}` | DELETE (Bearer) | → `true` | repo only |
+| `/tasks/get/todays` | GET (Bearer) | `?start&end` (the phone's day, in UTC) → `[Task]` | Today |
+| `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | Goal, Add Task |
+| `/tasks/create` | POST (Bearer) | `{gid, title, description?, deadline}` → `Task` | repo only |
+| `/tasks/update` | PUT (Bearer) | `{id}` + any of `title, description, status, deadline` → `Task` | repo only |
+| `/tasks/complete/{task_id}` | POST (Bearer) | → `{date, count: 1}`, the day it was logged under (the task is marked done, and deleted for good after 5 minutes) | Today, Goal |
+| `/tasks/undoComplete/{tid}` | PUT (Bearer) | → `Task`, not done again (its log is removed) | Today, Goal |
+| `/tasks/delete/{tid}` | DELETE (Bearer) | → `true` | Today, Goal |
 
-`UserAuth` = `{username, created_at, updated_at, access_token, token_type}`. Tokens last 1 hour.
-There is no "current user" endpoint, so sessions don't survive a relaunch.
+`UserAuth` = `{username, created_at, updated_at, access_token, refresh_token, token_type}`. Access tokens last
+1 hour, refresh tokens 30 days.
+`GET /users/get` with the refresh token as Bearer → `UserAuth` with new tokens.
 
 ## Errors
 
@@ -134,10 +217,9 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 
 ## Not done yet
 - Goals, tasks and inbox endpoints (Today and Inbox start empty; there is no sample data).
-- Contributions: `ContributionRepository` exists, but `ContributionStore.load()` doesn't call it yet; the
-  goal chips need goals with their backend id (an Int) to call `/logs/goalmap`.
+- Contributions: `ContributionRepository` exists, but `ContributionStore.load()` doesn't call it yet.
 - Accept/Dismiss only update local state.
-- Queue screen, goal and task detail screens, Review tab.
-- Staying signed in across launches (needs `GET /users/me`).
+- Queue screen, task detail and edit goal screens, the rest of the Review tab.
+- Renewing the access token when it expires while the app is open.
 - Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
 - MCP Connections screen; notifications are allowed but nothing is scheduled yet.

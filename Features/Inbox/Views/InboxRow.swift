@@ -42,7 +42,7 @@ struct InboxRow: View {
         if clashes > 0 {
             InfoTile(systemImage: "exclamationmark.triangle",
                      text: "Clashes with \(clashes) \(clashes == 1 ? "task" : "tasks")",
-                     tint: Theme.bad)
+                     tint: Theme.badText)
         }
     }
 }

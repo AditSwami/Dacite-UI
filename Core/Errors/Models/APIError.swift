@@ -26,8 +26,3 @@ enum APIError: Error {
     /// The token is missing, wrong or expired. Outside sign-in this means "sign in again".
     var isUnauthorized: Bool { status == 401 }
 }
-
-struct FieldError: Equatable {
-    let field: String
-    let message: String
-}

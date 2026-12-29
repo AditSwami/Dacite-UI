@@ -7,23 +7,17 @@
 
 import Foundation
 
-private struct Credentials: Encodable {
-    let username: String
-    let password: String
-}
-
-/// Nil fields are left out of the JSON, so the backend leaves them unchanged.
-private struct UserUpdate: Encodable {
-    var username: String?
-    var password: String?
-}
-
 struct UserRepository {
     let client: APIClient
 
     /// GET users/get/{username}/{password}. The backend takes the credentials in the path.
-    func signIn(username: String, password: String) async throws -> User {
-        var user: AuthResponse = try await client.send(segments: ["users", "get", username, password])
+    func signIn(username: String, password: String) async throws -> AuthResponse {
+        try await client.send(segments: ["users", "get", username, password])
+    }
+
+    /// GET users/get. Sends the refresh token and gets back the user with new tokens.
+    func refreshSession() async throws -> AuthResponse {
+        try await client.send("users/get", auth: .refresh)
     }
 
     func signUp(username: String, password: String) async throws -> AuthResponse {

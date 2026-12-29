@@ -9,12 +9,7 @@
 import SwiftUI
 
 struct FilterChips<ID: Hashable>: View {
-    struct Option: Identifiable {
-        let id: ID
-        let title: String
-    }
-
-    let options: [Option]
+    let options: [FilterOption<ID>]
     @Binding var selection: ID
 
     var body: some View {
@@ -29,20 +24,21 @@ struct FilterChips<ID: Hashable>: View {
         .scrollClipDisabled()
         .buttonBorderShape(.capsule)
         .controlSize(.small)
-        .foregroundStyle(Theme.textPrimary)   // white labels on every chip, selected or not
         .sensoryFeedback(.selection, trigger: selection)
     }
 
     /// The selected chip is prominent glass tinted with the accent; the rest are plain glass.
-    @ViewBuilder private func chip(_ option: Option) -> some View {
+    @ViewBuilder private func chip(_ option: FilterOption<ID>) -> some View {
         if option.id == selection {
             Button(option.title) {}
                 .buttonStyle(.glassProminent)
                 .tint(Theme.accent)
+                .foregroundStyle(Theme.onAccent)
                 .accessibilityAddTraits(.isSelected)
         } else {
             Button(option.title) { selection = option.id }
                 .buttonStyle(.glass)
+                .foregroundStyle(Theme.textPrimary)
         }
     }
 }

@@ -12,6 +12,4 @@ struct User: Codable, Hashable {
     var username: String
     let createdAt: Date
     var updatedAt: Date
-    let goalsCompleted: Int
-    let tasksCompleted: Int
 }

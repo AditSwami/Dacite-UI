@@ -12,6 +12,7 @@ struct AuthView: View {
     private enum Field { case username, password, confirm }
 
     @Environment(UserStore.self) private var store
+    @Environment(SessionCoordinator.self) private var session
     @State private var form = AuthForm()
     @FocusState private var focus: Field?
 
@@ -21,7 +22,7 @@ struct AuthView: View {
                 header
                     .listRowInsets(.init(top: 48, leading: 4, bottom: 12, trailing: 4))
                 Picker("Mode", selection: $form.mode) {
-                    ForEach(AuthForm.Mode.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(AuthMode.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -111,6 +112,6 @@ struct AuthView: View {
 
     private func submit() {
         focus = nil
-        Task { await store.submit(form) }
+        Task { await session.submit(form) }
     }
 }
