@@ -2,7 +2,7 @@
 //  TaskForm.swift
 //  Dacite-UI
 //
-//  What's typed on the Add Task, Edit Task and inbox suggestion screens and the rules for it.
+//  What's typed on the Add Task, Edit Task and inbox suggestion screens and the quick add bar, and the rules for it.
 //  TaskStore sends it, or InboxStore for a suggestion.
 //
 
@@ -21,6 +21,12 @@ final class TaskForm {
         self.goalID = goalID
     }
 
+    /// Empty, for the same goal and day as `form`, to type the next task.
+    init(after form: TaskForm) {
+        goalID = form.goalID
+        deadline = form.deadline
+    }
+
     /// Starts with what the task already has, for editing it.
     init(task: GoalTask) {
         title = task.title
@@ -36,6 +42,9 @@ final class TaskForm {
         deadline = suggestion.deadline
         goalID = suggestion.gid
     }
+
+    /// Something other than spaces is typed as the title.
+    var hasTitle: Bool { !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     /// Shown under the fields before anything is sent. Nil when there's nothing to say.
     var validationHint: String? {

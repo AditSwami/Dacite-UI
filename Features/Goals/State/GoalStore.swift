@@ -54,6 +54,9 @@ final class GoalStore {
 
     // MARK: - Adding
 
+    /// The goal a new task goes to until one is picked: the first active one, else the first.
+    var defaultGoal: Goal? { goals.first { $0.status == .active } ?? goals.first }
+
     /// Every active goal slot is taken. Queued and closed goals don't count.
     var isFull: Bool { goals.count { $0.status == .active } >= Self.capacity }
 

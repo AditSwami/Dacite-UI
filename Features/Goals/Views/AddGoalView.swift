@@ -12,12 +12,15 @@ struct AddGoalView: View {
     @Environment(GoalStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var form = GoalForm()
+    @FocusState private var isTitleFocused: Bool
 
     var body: some View {
         Form {
             Section {
                 TextField("What do you want to achieve?", text: $form.title)
                     .accessibilityLabel("Title")
+                    .focused($isTitleFocused)
+                    .onAppear { isTitleFocused = true }
             } header: {
                 SectionHeader(title: "Title")
             }

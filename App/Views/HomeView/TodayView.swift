@@ -94,6 +94,12 @@ struct TodayView: View {
                 .daciteRows()
             }
             .daciteListStyle()
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 0) {
+                    UndoBar()
+                    if !goals.goals.isEmpty { QuickAddBar() }
+                }
+            }
             .refreshable { await session.loadAll() }
             .navigationTitle("Today")
             .navigationBarTitleDisplayMode(.large)
@@ -118,6 +124,5 @@ struct TodayView: View {
             .animation(.snappy, value: tasks.focusTasks)
             .sensoryFeedback(.success, trigger: tasks.removed.count) { old, new in new > old }
         }
-        .safeAreaInset(edge: .bottom) { UndoBar() }   // outside the stack, so a goal's page shows it too
     }
 }
