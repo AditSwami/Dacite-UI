@@ -17,7 +17,7 @@ extension APIClient {
         let renewal = Task {
             defer { if session == tokens.session { tokens.renewal = nil } }
             do {
-                let new: SessionTokens = try await send("users/get", auth: .refresh)
+                let new: SessionTokens = try await send("users/get", method: .post, auth: .refresh)
                 guard session == tokens.session else { return }   // signed out meanwhile: don't bring them back
                 tokens.save(new.accessToken)
                 if let refreshToken = new.refreshToken { tokens.save(refreshToken: refreshToken) }

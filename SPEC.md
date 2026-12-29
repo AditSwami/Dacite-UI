@@ -278,7 +278,7 @@ lists still return those tasks until the backend purges them, 5 minutes later. T
 
 `UserAuth` = `{username, created_at, updated_at, access_token, refresh_token, token_type}`. Access tokens last
 1 hour, refresh tokens 30 days.
-`GET /users/get` with the refresh token as Bearer → `UserAuth` with new tokens.
+`POST /users/get` with the refresh token as Bearer → `UserAuth` with new tokens.
 
 ## Errors
 
