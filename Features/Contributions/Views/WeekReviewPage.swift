@@ -3,7 +3,8 @@
 //  Dacite-UI
 //
 //  One week of the Review tab: the daily average and graph, then a card for each goal
-//  with its two weeks and, folded away, the tasks finished for it. Tapping a bar narrows the page to that day. Pulling down fetches it again.
+//  with its two weeks and, folded away, the tasks finished for it. Tapping a bar narrows the page
+//  to that day. Pulling down fetches it again.
 //
 
 import SwiftUI

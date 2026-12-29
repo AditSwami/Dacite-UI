@@ -160,14 +160,16 @@ Needs the backend with `/logs/review`.
 A tab, not a feature: its screen and state live in `Features/Contributions` (`ContributionStore`), because it
 is about the same completed tasks as the heat map, one week at a time.
 
-Weekly review. Native large "Review" title with the week it covers as its subtitle
-(e.g. December 20 – 26), styled like Today's. Weeks run Sunday to Saturday (`ContributionStore.reviewPeriod`).
-Swiping right shows the previous week, left the next; this week is the last. The dates stay under the title once it has collapsed.
+Weekly review. Native small centred "Review" title with the week it covers under it
+(e.g. December 20 – 26), always showing. Not a large title like Today's: it stayed over the cards on weeks
+reached by swiping. Weeks run Sunday to Saturday (`ContributionStore.reviewPeriod`).
+Swiping right shows the previous week, left the next; this week is the last.
 
 Each week is one page, and the whole page swipes:
 - **Average card**: the daily average as a whole number, with an arrow and the percentage up or down from the
   week before, above the week graph: one bar per day. The graph is always the same height and the busiest day
   fills it, with only that day's count on the left. A dashed line marks the daily average, labelled "avg" on the right.
+  The graph's labels stop growing at the largest standard text size, so the day letters stay apart.
 - **One day**: tapping a day's column picks it (not days still to come). The other bars turn grey, the date
   under the title becomes that day, the card reads "Tasks completed" with that day's count and no percentage, and
   Goals lists only goals with tasks finished that day ("Nothing finished this day" if none). Tapping the day
@@ -186,9 +188,9 @@ Rules (`ContributionStore+Review`):
 - Goals keep the server's order. A past week leaves out goals with nothing in either week.
 - A deleted goal reads "Deleted goal"; a task finished before the server kept titles reads "Finished task".
 
-A week is fetched when shown (and again each time, or by pulling down), and the week before it is fetched ahead.
+A week is fetched when shown (and again each time, when the app comes back with Review open, or by pulling down), and the week before it is fetched ahead.
 While it loads there's a spinner. If it can't be fetched: the reason and **Try Again**; a week already on screen
-stays there. With no goals: "No goals yet". Signing out forgets the fetched weeks and returns to this week.
+stays there. With no goals: "No goals yet". Signing out forgets the fetched weeks, ignores replies still on the way and returns to this week.
 
 ### Profile ✅ (stats 🧪)
 A tab, not a feature: its screen and account/settings code live in `Features/User`

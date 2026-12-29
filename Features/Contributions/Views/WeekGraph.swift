@@ -69,6 +69,7 @@ struct WeekGraph: View {
                     .onTapGesture { location in onSelect(day(at: location, chart, geometry)) }
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)   // larger day letters run into each other
         .frame(height: Self.height)
         .padding(.top, 6)   // room for the number level with the tallest bar
         .accessibilityRepresentation {

@@ -43,6 +43,9 @@ final class ContributionStore {
     /// Ready to show when the shown week couldn't be fetched.
     private(set) var reviewErrorMessage: String?
 
+    /// Goes up at each reset, so a reply to the last account's request is recognised and dropped.
+    private var reviewGeneration = 0
+
     private let repo: ContributionRepository
     /// Weeks start on Sunday, here and in `ContributionStore+Review`.
     let calendar: Calendar = {
@@ -154,6 +157,7 @@ final class ContributionStore {
 
     /// Forgets the fetched weeks and goes back to this week, so the next account never sees this one's.
     func resetReview() {
+        reviewGeneration += 1
         reviewWeek = 0
         reviewDay = nil
         reviews = [:]
@@ -163,18 +167,22 @@ final class ContributionStore {
     /// Fetches the week Review is showing, then the week before if it isn't loaded, so swiping back is instant.
     func loadReviewWeek() async {
         let week = reviewWeek
+        let generation = reviewGeneration
+        // A new week may have started since the day was picked.
+        if let day = reviewDay, !reviewPeriod.contains(day) { reviewDay = nil }
         reviewErrorMessage = nil   // a retry, or another week than the one that failed
         do {
             try await fetchReview(of: week)
         } catch {
             // Cancelled means the user swiped on or left. A retry can also outlive the week it was for.
-            if !Task.isCancelled, week == reviewWeek {
+            if !Task.isCancelled, week == reviewWeek, generation == reviewGeneration {
                 reviewErrorMessage = ErrorMessages.text(for: error, in: .general)
             }
             return
         }
         let before = week - 1
-        guard Self.reviewWeeks.contains(before), weekReview(of: before) == nil else { return }
+        guard generation == reviewGeneration,
+              Self.reviewWeeks.contains(before), weekReview(of: before) == nil else { return }
         try? await fetchReview(of: before)   // a failure stays silent: it's fetched again once shown
     }
 
@@ -183,6 +191,9 @@ final class ContributionStore {
         let start = reviewPeriod(of: week).lowerBound
         guard let end = calendar.date(byAdding: .day, value: 7, to: start),
               let previousStart = calendar.date(byAdding: .day, value: -7, to: start) else { return }
-        reviews[week] = try await repo.review(from: start, to: end, comparedFrom: previousStart)
+        let generation = reviewGeneration
+        let log = try await repo.review(from: start, to: end, comparedFrom: previousStart)
+        guard generation == reviewGeneration else { return }
+        reviews[week] = log
     }
 }
