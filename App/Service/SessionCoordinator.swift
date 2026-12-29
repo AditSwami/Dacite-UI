@@ -3,7 +3,7 @@
 //  Dacite-UI
 //
 //  Runs the steps that span several features: sign in or up, then load the user's goals,
-//  tasks, contributions and inbox together; load them again on a refresh; sign out and clear them all;
+//  tasks, contributions, inbox and profile photo together; load them again on a refresh; sign out and clear them all;
 //  complete or undo a task and update the contributions; accept suggestions as tasks;
 //  count what clashes with a suggestion. Each store still only changes its own state; this class only calls their methods.
 //
@@ -18,14 +18,16 @@ final class SessionCoordinator {
     private let tasks: TaskStore
     private let contributions: ContributionStore
     private let inbox: InboxStore
+    private let preferences: UserPreferencesStore
 
     init(users: UserStore, goals: GoalStore, tasks: TaskStore, contributions: ContributionStore,
-         inbox: InboxStore) {
+         inbox: InboxStore, preferences: UserPreferencesStore) {
         self.users = users
         self.goals = goals
         self.tasks = tasks
         self.contributions = contributions
         self.inbox = inbox
+        self.preferences = preferences
         // Weak: `users` is held here, so a strong capture would keep both alive for good.
         users.onSignOut = { [weak self] in self?.clearAll() }
     }
@@ -46,13 +48,14 @@ final class SessionCoordinator {
         await loadAll()
     }
 
-    /// Loads contributions, goals, today's tasks and the inbox side by side, then every goal's tasks.
+    /// Loads contributions, goals, today's tasks, the inbox and the photo side by side, then every goal's tasks.
     func loadAll() async {
         async let days: Void = contributions.load()
         async let allGoals: Void = goals.getAll()
         async let today: Void = tasks.loadTodaysTasks()
         async let suggestions: Void = inbox.load()
-        _ = await (days, allGoals, today, suggestions)
+        async let photo: Void = preferences.loadPhoto()
+        _ = await (days, allGoals, today, suggestions, photo)
         await tasks.loadTasks(for: goals.goals)   // needs the goals first
     }
 
@@ -60,6 +63,14 @@ final class SessionCoordinator {
     func reloadInbox() async {
         await inbox.load()
         await tasks.loadTasks(for: goals.goals)
+    }
+
+    /// Loads what the Profile tab shows from the server again: totals, days and photo.
+    func reloadProfile() async {
+        async let stats: Void = users.loadStats()
+        async let days: Void = contributions.load()
+        async let photo: Void = preferences.loadPhoto()
+        _ = await (stats, days, photo)
     }
 
     /// Loads one goal's tasks and progress line again.
@@ -111,11 +122,12 @@ final class SessionCoordinator {
         users.signOut(reason: reason)   // `onSignOut` clears the other stores
     }
 
-    /// Empties every store that holds the user's data. UserPreferencesStore drops its own when the user changes.
+    /// Empties every store that holds the user's data. UserStore drops its own when signing out.
     private func clearAll() {
         goals.reset()
         tasks.reset()
         contributions.reset()
         inbox.reset()
+        preferences.reset()
     }
 }

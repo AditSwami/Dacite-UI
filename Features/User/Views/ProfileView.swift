@@ -54,6 +54,7 @@ struct ProfileView: View {
             .daciteListStyle()
             .navigationTitle("Profile")
             .navigationBarTitleDisplayMode(.inline)
+            .refreshable { await session.reloadProfile() }
             .task { await store.loadStats() }
         }
     }
