@@ -162,21 +162,16 @@ Weekly review. Native large "Review" title with the week it covers as its subtit
 (e.g. December 20 – 26), styled like Today's. Which week that is comes from `ContributionStore.reviewPeriod`
 (⏳ placeholder: Sun–Sat weeks). Swiping right shows the previous week, left the next; this week is the last.
 
-Three layouts are up for comparison, picked with a temporary segmented control at the bottom (remove it once
-one is chosen). In all three the whole page swipes between weeks.
-⏳ Their numbers are **sample data** (`WeekReview.sample`, through `ContributionStore.weekReview(of:)`); the real
-week and the rules (up or down, which goals need work, headline and advice) aren't decided yet.
-- **Summary**: daily average with the change since last week, the week graph, advice, each goal's count
-  (with "Needs work"), then the completed tasks with their ids.
-- **Story**: no chart. A headline, the week in a sentence, advice, and goals that open to their completed tasks.
-- **Compare**: this week's and last week's totals side by side, the change, two bars per goal, and a link to
-  the completed tasks.
+Each week is one page, and the whole page swipes:
+- **Average card**: the daily average as a whole number, with an arrow and the percentage up or down from the
+  week before (nothing when unchanged or there's nothing to compare with), above the week graph: one bar per day,
+  with only the busiest day's task count on the left.
+- **Goals**: a card per goal with two bars (the shown week and the one before), "Needs work" when marked, and
+  each task finished for it with its weekday and id.
 
-A fourth choice, **Current**, is the live graph:
-- **Week graph**: one bar per day, from `/logs/heatmap`. The left-hand axis shows one number, the busiest
-  day's task count, level with the top of its bar (no lines across). A week with no tasks shows no number.
-  Only the graph swipes: swiping past this week nudges it, with a haptic thud, and it springs back.
-  ⏳ Errors aren't shown yet (`ContributionStore.loadReviewWeek()`): a week that can't be fetched shows no bars.
+⏳ Everything shown is **sample data** (`WeekReview.sample`, through `ContributionStore.weekReview(of:)`), and a
+caption says so. Loading the real week, rounding the average, comparing an unfinished week and choosing which
+goal needs work are stubs.
 
 ### Profile ✅ (stats 🧪)
 A tab, not a feature: its screen and account/settings code live in `Features/User`
@@ -282,7 +277,7 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 ## Not done yet
 - Contributions: `ContributionRepository` exists, but `ContributionStore.load()` doesn't call it yet.
 - Inbox errors, search and goal filter.
-- Queue screen, saving an edited task, the edit goal screen, real data and a chosen layout for Review.
+- Queue screen, saving an edited task, the edit goal screen, real data for Review.
 - Renewing the access token when it expires while the app is open.
 - Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
 - MCP Connections screen; notifications are allowed but nothing is scheduled yet.

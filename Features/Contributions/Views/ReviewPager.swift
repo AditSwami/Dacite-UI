@@ -3,7 +3,7 @@
 //  Dacite-UI
 //
 //  Swipe whole Review pages between weeks: right for the previous one, left for the next.
-//  Ends at this week. Each layout says what a week's page shows.
+//  Ends at this week. The caller says what a week's page shows.
 //
 
 import SwiftUI

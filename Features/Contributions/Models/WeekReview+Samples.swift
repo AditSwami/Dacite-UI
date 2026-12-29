@@ -2,7 +2,7 @@
 //  WeekReview+Samples.swift
 //  Dacite-UI
 //
-//  Made-up weeks for comparing Review layouts, until the backend's numbers are wired in.
+//  Made-up weeks for the Review tab, until the backend's numbers are wired in.
 //  Nothing here is real data. Every number is counted from the listed tasks, so they always agree.
 //
 
@@ -25,55 +25,26 @@ extension WeekReview {
             let date = calendar.date(byAdding: .day, value: offset, to: firstDay) ?? firstDay
             return ContributionDay(date: date, count: tasks.filter { $0.completedAt == date }.count)
         }
+        // Only one goal is marked: the one that dropped furthest below the week before.
+        let drops: [(id: Int, drop: Int)] = sampleGoals.map { goal in
+            (id: goal.id, drop: previous.filter { $0.gid == goal.id }.count - tasks.filter { $0.gid == goal.id }.count)
+        }
+        let weakest = drops.filter { $0.drop > 0 }.max { $0.drop < $1.drop }?.id
         let goals: [GoalReview] = sampleGoals.map { goal in
             let done = tasks.filter { $0.gid == goal.id }
             let before = previous.filter { $0.gid == goal.id }.count
             return GoalReview(id: goal.id, title: goal.title, count: done.count, previousCount: before,
-                              trend: sampleTrend(Double(done.count - before)),
-                              needsWork: done.isEmpty || done.count < before, tasks: done)
+                              needsWork: goal.id == weakest, tasks: done)
         }
 
         let average = Double(tasks.count) / Double(lastOffset + 1)
         let previousAverage = Double(previous.count) / 7
-        let change = average - previousAverage
-        let trend = sampleTrend(change)
-        let weakest = goals.filter { $0.needsWork }.min { $0.count < $1.count }?.title
+        let percent = previousAverage > 0 ? Int(((average - previousAverage) / previousAverage * 100).rounded()) : 0
         let busiest = days.map { $0.count }.max() ?? 0
         let largest = goals.map { max($0.count, $0.previousCount) }.max() ?? 0
 
-        return WeekReview(average: average, previousAverage: previousAverage, change: change, trend: trend,
-                          total: tasks.count, previousTotal: previous.count, busiestCount: busiest,
-                          days: days, goals: goals, tasks: tasks,
-                          headline: sampleHeadline(trend), advice: sampleAdvice(trend, goal: weakest),
-                          scale: max(1, largest))
-    }
-
-    private static func sampleTrend(_ change: Double) -> ReviewTrend {
-        if abs(change) < 0.1 { return .steady }
-        return change > 0 ? .up : .down
-    }
-
-    private static func sampleHeadline(_ trend: ReviewTrend) -> String {
-        switch trend {
-        case .up: return "You’re picking up speed"
-        case .steady: return "You’re holding steady"
-        case .down: return "You’re slowing down"
-        }
-    }
-
-    private static func sampleAdvice(_ trend: ReviewTrend, goal: String?) -> String {
-        guard let goal else {
-            switch trend {
-            case .up: return "Keep it going at this pace."
-            case .steady: return "One more task a day would move you up."
-            case .down: return "Time to ramp up. Start with one small task."
-            }
-        }
-        switch trend {
-        case .up: return "Keep it going, and give \(goal) some time."
-        case .steady: return "Give \(goal) some time to move up."
-        case .down: return "Time to ramp up. Start with one task for \(goal)."
-        }
+        return WeekReview(average: Int(average.rounded()), changePercent: percent == 0 ? nil : percent,
+                          busiestCount: busiest, days: days, goals: goals, scale: max(1, largest))
     }
 
     /// One made-up week's finished tasks, newest first. The four sample weeks repeat going back.

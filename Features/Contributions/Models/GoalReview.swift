@@ -13,7 +13,6 @@ struct GoalReview: Identifiable, Hashable {
     let title: String
     let count: Int
     let previousCount: Int
-    let trend: ReviewTrend
     let needsWork: Bool
     let tasks: [CompletedTask]
 }

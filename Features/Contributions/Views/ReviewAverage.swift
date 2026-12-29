@@ -15,11 +15,16 @@ struct ReviewAverage: View {
             Text("Daily average")
                 .font(.subheadline)
                 .foregroundStyle(Theme.textSecondary)
-            Text("\(review.average.formatted(.number.precision(.fractionLength(1)))) tasks")
-                .font(.largeTitle.bold())
-                .monospacedDigit()
-                .foregroundStyle(Theme.textPrimary)
-            ReviewChange(change: review.change, trend: review.trend)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(review.average, format: .number)
+                    .font(.largeTitle.bold())
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textPrimary)
+                    .accessibilityLabel(review.average == 1 ? "1 task" : "\(review.average) tasks")
+                if let percent = review.changePercent {
+                    ReviewChange(percent: percent)
+                }
+            }
         }
         .accessibilityElement(children: .combine)
     }

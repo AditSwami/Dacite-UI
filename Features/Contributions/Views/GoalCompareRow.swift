@@ -2,7 +2,7 @@
 //  GoalCompareRow.swift
 //  Dacite-UI
 //
-//  One goal's two weeks as two labelled bars, this week above last week.
+//  One goal's two weeks as two labelled bars, the shown week above the one before.
 //
 
 import SwiftUI
@@ -11,6 +11,8 @@ struct GoalCompareRow: View {
     let goal: GoalReview
     /// The count that fills a bar.
     let scale: Int
+    /// Older weeks aren't "this" and "last" week.
+    let isCurrentWeek: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -18,8 +20,8 @@ struct GoalCompareRow: View {
                 .font(.headline)
                 .foregroundStyle(Theme.textPrimary)
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
-                bar("This week", count: goal.count, tint: Theme.accent)
-                bar("Last week", count: goal.previousCount, tint: Theme.textTertiary)
+                bar(isCurrentWeek ? "This week" : "That week", count: goal.count, tint: Theme.accent)
+                bar(isCurrentWeek ? "Last week" : "Week before", count: goal.previousCount, tint: Theme.textTertiary)
             }
             if goal.needsWork { NeedsWorkLabel() }
         }
