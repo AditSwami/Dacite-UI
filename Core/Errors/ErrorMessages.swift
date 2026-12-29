@@ -28,6 +28,7 @@ enum ErrorMessages {
     static let sessionExpired = "Your session expired. Sign in again."
     static let photoUnreadable = "Couldn't use that photo. Try a different one."
     static let notificationsDenied = "Notifications are off for Dacite. Turn them on in Settings → Notifications."
+    static let reminderFailed = "The reminder couldn't be set. Try again."
 
     // MARK: - Backend codes
 

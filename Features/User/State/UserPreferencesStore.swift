@@ -4,7 +4,8 @@
 //
 //  The signed-in user's photo and app settings. The account itself (username, password,
 //  sign out) and the totals stay in UserStore.
-//  Nothing is saved on the device: the photo is kept on the server, the settings last for this run of the app only.
+//  The app saves nothing itself: the photo is kept on the server, and the daily reminder is read back
+//  from the notification iOS has scheduled.
 //
 
 import Foundation
@@ -15,12 +16,19 @@ import UserNotifications
 final class UserPreferencesStore {
     /// Longest side of the profile photo, in pixels.
     static let photoMaxPixels = 600
+    /// When the daily reminder goes off until the user picks a time.
+    static let defaultReminderTime = DateComponents(hour: 9, minute: 0)
+    private static let reminderID = "daily-reminder"
 
     private(set) var photo: Data?
     private(set) var photoError: String?
-    private(set) var notificationsEnabled = false
-    /// Set when notifications are switched on but iOS says no; ready to show.
-    private(set) var notificationsError: String?
+    private(set) var reminderOn = false
+    /// Only the hour and minute matter.
+    private(set) var reminderTime = UserPreferencesStore.date(at: UserPreferencesStore.defaultReminderTime)
+    /// Set when the reminder can't be turned on; ready to show.
+    private(set) var reminderError: String?
+    /// Goes up with every change, so the last one wins.
+    @ObservationIgnored private var reminderChange = 0
 
     private let repo: UserRepository
     /// The photo the server last confirmed, put back when a change fails.
@@ -59,15 +67,15 @@ final class UserPreferencesStore {
             photoError = ErrorMessages.photoUnreadable
             return
         }
-        await change(to: small)
+        await replacePhoto(with: small)
     }
 
     func removePhoto() async {
-        await change(to: nil)
+        await replacePhoto(with: nil)
     }
 
     /// Shows the new photo at once, then sends it after any change still on its way.
-    private func change(to new: Data?) async {
+    private func replacePhoto(with new: Data?) async {
         photo = new
         photoError = nil
         photoChange += 1
@@ -99,9 +107,83 @@ final class UserPreferencesStore {
         pendingChanges -= 1
     }
 
+    // MARK: - Daily reminder
+
+    /// Reads whether the reminder is on, and its time, from what iOS has scheduled.
+    /// It counts as off if permission for notifications has been withdrawn.
+    func loadReminder() async {
+        let change = reminderChange
+        let center = UNUserNotificationCenter.current()
+        let status = await center.notificationSettings().authorizationStatus
+        let pending = await center.pendingNotificationRequests()
+        guard change == reminderChange else { return }   // changed while reading: that answer is newer
+        let trigger = pending.first { $0.identifier == Self.reminderID }?.trigger as? UNCalendarNotificationTrigger
+        if let trigger { reminderTime = Self.date(at: trigger.dateComponents) }
+        reminderOn = trigger != nil && status != .denied && status != .notDetermined
+    }
+
+    /// Turning it on asks iOS for permission first; if it's refused, the switch stays off.
+    func setReminder(_ on: Bool) async {
+        guard on else { return turnOffReminder() }
+        reminderChange += 1
+        let change = reminderChange
+        reminderError = nil
+        reminderOn = true
+        let center = UNUserNotificationCenter.current()
+        let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        guard change == reminderChange else { return }
+        guard granted else {
+            reminderOn = false
+            reminderError = ErrorMessages.notificationsDenied
+            return
+        }
+        reminderOn = true
+        await scheduleReminder()
+    }
+
+    func setReminderTime(_ time: Date) async {
+        reminderTime = time
+        guard reminderOn else { return }
+        reminderChange += 1
+        await scheduleReminder()
+    }
+
+    /// Removes the scheduled notification. Also used on sign-out.
+    func turnOffReminder() {
+        reminderChange += 1
+        reminderOn = false
+        reminderError = nil
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.reminderID])
+    }
+
+    /// Schedules the repeating notification; the fixed identifier replaces the one already there.
+    private func scheduleReminder() async {
+        let change = reminderChange
+        let content = UNMutableNotificationContent()
+        content.title = "Today’s focus"
+        content.body = "Pick one task and finish it."
+        content.sound = .default
+        let time = Calendar.current.dateComponents([.hour, .minute], from: reminderTime)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
+        do {
+            try await UNUserNotificationCenter.current()
+                .add(UNNotificationRequest(identifier: Self.reminderID, content: content, trigger: trigger))
+        } catch {
+            guard change == reminderChange else { return }
+            reminderOn = false
+            reminderError = ErrorMessages.reminderFailed
+        }
+    }
+
+    /// Today at that hour and minute, for the time picker.
+    private static func date(at time: DateComponents) -> Date {
+        Calendar.current.date(bySettingHour: time.hour ?? 0, minute: time.minute ?? 0, second: 0, of: .now) ?? .now
+    }
+
     // MARK: - Sign out
 
     /// Forgets the signed-in user's photo and settings, so the next user doesn't inherit them.
+    /// The scheduled reminder stays: signing out removes it with `turnOffReminder()`.
     func reset() {
         generation += 1
         photo = nil
@@ -109,18 +191,9 @@ final class UserPreferencesStore {
         photoError = nil
         sending = nil
         pendingChanges = 0
-        notificationsEnabled = false
-        notificationsError = nil
-    }
-
-    // MARK: - Settings
-
-    /// Turning notifications on asks iOS for permission first; if it's refused, the switch stays off.
-    func setNotifications(_ on: Bool) async {
-        notificationsError = nil
-        guard on else { return notificationsEnabled = false }
-        let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])) ?? false
-        notificationsEnabled = granted
-        if !granted { notificationsError = ErrorMessages.notificationsDenied }
+        reminderChange += 1
+        reminderOn = false
+        reminderTime = Self.date(at: Self.defaultReminderTime)
+        reminderError = nil
     }
 }

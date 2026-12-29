@@ -29,12 +29,16 @@ final class SessionCoordinator {
         self.inbox = inbox
         self.preferences = preferences
         // Weak: `users` is held here, so a strong capture would keep both alive for good.
-        users.onSignOut = { [weak self] in self?.clearAll() }
+        users.onSignOut = { [weak self] in
+            self?.clearAll()
+            self?.preferences.turnOffReminder()   // not in `clearAll()`, which signing in runs too
+        }
     }
 
     // MARK: - Sign in / sign up
     
     func launch() async {
+        await preferences.loadReminder()
         await users.launchSignIn()
         guard users.user != nil else { return }
         await loadAll()

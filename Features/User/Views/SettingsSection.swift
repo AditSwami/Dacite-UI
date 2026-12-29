@@ -2,7 +2,7 @@
 //  SettingsSection.swift
 //  Dacite-UI
 //
-//  The Settings group on the Profile tab: notifications and MCP connections.
+//  The Settings group on the Profile tab: the daily reminder and its time, and MCP connections.
 //
 
 import SwiftUI
@@ -12,8 +12,14 @@ struct SettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle(isOn: notifications) {
-                Label("Notifications", systemImage: "bell")
+            Toggle(isOn: reminderOn) {
+                Label("Daily reminder", systemImage: "bell")
+            }
+            if profile.reminderOn {
+                DatePicker(selection: reminderTime, displayedComponents: .hourAndMinute) {
+                    Label("Time", systemImage: "clock")
+                }
+                .datePickerStyle(.compact)
             }
             NavigationLink {
                 PlaceholderScreen(title: "MCP Connections", systemImage: "point.3.connected.trianglepath.dotted")
@@ -23,14 +29,19 @@ struct SettingsSection: View {
         } header: {
             Text("Settings")
         } footer: {
-            if let error = profile.notificationsError { MessageLabel(text: error) }
+            if let error = profile.reminderError { MessageLabel(text: error) }
         }
         .daciteRows()
     }
 
     /// The switch shows the store's value; flipping it asks the store, which may refuse.
-    private var notifications: Binding<Bool> {
-        Binding(get: { profile.notificationsEnabled },
-                set: { on in Task { await profile.setNotifications(on) } })
+    private var reminderOn: Binding<Bool> {
+        Binding(get: { profile.reminderOn },
+                set: { on in Task { await profile.setReminder(on) } })
+    }
+
+    private var reminderTime: Binding<Date> {
+        Binding(get: { profile.reminderTime },
+                set: { time in Task { await profile.setReminderTime(time) } })
     }
 }

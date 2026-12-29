@@ -11,6 +11,7 @@ import SwiftUI
 struct ProfileView: View {
     @Environment(UserStore.self) private var store
     @Environment(SessionCoordinator.self) private var session
+    @Environment(UserPreferencesStore.self) private var preferences
     @State private var confirmingSignOut = false
 
     var body: some View {
@@ -55,6 +56,7 @@ struct ProfileView: View {
             .navigationTitle("Profile")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable { await session.reloadProfile() }
+            .task { await preferences.loadReminder() }
             .task { await store.loadStats() }
         }
     }
