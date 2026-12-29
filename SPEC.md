@@ -117,15 +117,42 @@ their own headers, then the due date (date only) and the goal it's for.
 Until every goal's tasks have loaded, Same day says "Can’t check for other tasks yet" (`TaskStore.tasks(dueOn:for:)`).
 
 ### Inbox 🧪
-- Suggested tasks waiting for review. **At most 10 are shown.** Extra suggestions wait in a queue
-  (oldest first, never deleted) and move up as items are accepted or dismissed.
+- Suggested tasks waiting for review, **newest first** (the backend sorts them). **At most 10 are shown.** Extra suggestions wait in a queue
+  (never deleted) and move up as items are accepted or dismissed.
+  ⏳ The backend has no queue: it refuses an 11th suggestion.
+- Loaded with everything else on sign-in and launch, and by pulling down, from `/inbox/getAll`.
+  ⏳ Errors are a stub (`InboxStore.load()`): a failed fetch keeps what was there.
 - A search bar (always shown) and goal tabs (**All** plus each goal's short name) narrow the list.
   ⏳ The matching itself (`InboxStore.shown`) is still a stub, so both are visual only for now.
-- Each message: title, one-line description (ends in "…"), then small capsule tiles: due date,
-  the goal it belongs to, and a red "Clashes with N tasks" tile when other tasks are due the same day.
+- Laid out like Mail: rows run edge to edge with thin dividers, not in a card. Each message: bold title with the
+  date it arrived (`ReceivedDateText`) and a chevron on the right, a two-line description (ends in "…"), then small
+  capsule tiles: the goal it belongs to (a set width; long names end in "…"), its due date, and a red exclamation mark when other tasks are due the same day.
+  Unfinished tasks from every goal and other visible suggestions count (`SessionCoordinator.clashCount(for:)`).
+  Tasks are fetched after the inbox, and count once every goal's have loaded.
+- Unread suggestions (`read` is null) show in normal colors; read ones are dulled, like in Gmail.
+  Opening it marks it as read (`InboxStore.markRead(_:)`); it dulls once the server confirms.
 - **Select** (top right) turns on native checkboxes; **Select All / Deselect All** (top left).
   While selecting, the tab bar is replaced by **Dismiss · N Selected · Accept**.
+  - **Dismiss** deletes each suggestion on the server; it leaves the list once the server confirms. ⏳ Failures aren't shown yet.
+  - **Accept** makes each suggestion a task, which shows up in its goal (and in Focus if due today). It leaves the
+    list once the server confirms. ⏳ Failures aren't shown yet.
+- Pressing and holding a message turns on Select mode with that message checked.
+- Swiping a message right marks it as read, or as unread if it was read; swiping left shows **Delete**, which works like
+  Dismiss. ⏳ Failures aren't shown yet.
+- Tapping a message opens its page (*Suggestion*).
 - The tab badge shows how many suggestions are visible.
+
+### Suggestion 🧪
+Opened by tapping a message in the Inbox. Looks like Add Task, filled in with what's suggested: title, description,
+due date (date only) and the goal it's for. Opening it marks it
+as read; going back without saving changes nothing else.
+- The goal can't be changed: `/inbox/update` doesn't accept `gid`.
+- **Same day** lists the tasks, from every goal, and the other visible suggestions (marked "In inbox") due on the chosen date.
+- **Save Changes** sends the title, description and due date, and stays on the page; greyed out until something changed.
+  ⏳ Failures aren't shown yet (`InboxStore.update(_:with:)`).
+- **Dismiss** deletes the suggestion and closes the page once the server confirms. ⏳ Failures aren't shown yet.
+- **Accept** makes it a task with what's on the page, saved or not, and closes the page once the server confirms.
+  ⏳ Failures aren't shown yet.
 
 ### Review 🧪
 A tab, not a feature: its screen and state live in `Features/Contributions` (`ContributionStore`), because it
@@ -177,6 +204,7 @@ Top to bottom:
 | Username / password | 3–50 / ≥ 8 | `UserRules` (mirrors `Dacite/Users/Models.py`) |
 | Profile photo size | longest side 600 px, JPEG | `UserPreferencesStore.photoMaxPixels` |
 | Due-date wording | "Due today", "2 days overdue"… | `DueDateText` |
+| Received-date wording | "9:41 AM", "Yesterday", "Tuesday", "12/18/26" | `ReceivedDateText` |
 | Colors | browns #0E0B09 / #1A1411, text #E8E8E8, accent #9AD0DE, red #DA2C38 | `Theme` |
 
 ---
@@ -204,6 +232,13 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/tasks/complete/{task_id}` | POST (Bearer) | → `{date, count: 1}`, the day it was logged under (the task is marked done, and deleted for good after 5 minutes) | Today, Goal |
 | `/tasks/undoComplete/{tid}` | PUT (Bearer) | → `Task`, not done or deleted any more (its log, if any, is removed) | Today, Goal |
 | `/tasks/delete/{tid}` | DELETE (Bearer) | → `true` | Today, Goal |
+| `/inbox/getAll` | GET (Bearer) | → `[MessagePublic]` = `[{id, gid, title, description, deadline, created_at, read}]` | Inbox |
+| `/inbox/create` | POST (Bearer) | `{gid, title, description, deadline}` → `MessagePublic` | no screen yet |
+| `/inbox/get/{message_id}` | GET (Bearer) | → `MessagePublic` | no screen yet |
+| `/inbox/update` | PUT (Bearer) | `{id}` + any of `title, description, deadline, read` → `MessagePublic` | Suggestion |
+| `/inbox/accept` | POST (Bearer) | `MessagePublic` → `Task` (made from the values sent; the message is deleted) | Inbox, Suggestion |
+| `/inbox/markUnread/{message_id}` | POST (Bearer) | → `null`, once `read` is cleared | Inbox |
+| `/inbox/delete/{message_id}` | DELETE (Bearer) | → `true` | Inbox, Suggestion (Dismiss) |
 
 `Task` includes `removed_at`: when it was completed (`status` is true) or deleted (`status` is false), else null. The
 lists still return those tasks until the backend purges them, 5 minutes later. The app uses it to show deleted tasks as deleted.
@@ -235,9 +270,8 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 ---
 
 ## Not done yet
-- Goals, tasks and inbox endpoints (Today and Inbox start empty; there is no sample data).
 - Contributions: `ContributionRepository` exists, but `ContributionStore.load()` doesn't call it yet.
-- Accept/Dismiss only update local state.
+- Inbox errors, search and goal filter.
 - Queue screen, saving an edited task, the edit goal screen, the rest of the Review tab.
 - Renewing the access token when it expires while the app is open.
 - Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
