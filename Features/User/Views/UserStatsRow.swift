@@ -2,27 +2,30 @@
 //  UserStatsRow.swift
 //  Dacite-UI
 //
-//  Four stat tiles, two by two: goals and tasks completed, active goals and ongoing tasks. Reads UserStore.
+//  Four stat tiles, two by two: goals and tasks completed, active goals and ongoing tasks.
+//  Reads GoalStore, TaskStore and ContributionStore.
 //
 
 import SwiftUI
 
 struct UserStatsRow: View {
-    @Environment(UserStore.self) private var store
+    @Environment(GoalStore.self) private var goals
+    @Environment(TaskStore.self) private var tasks
+    @Environment(ContributionStore.self) private var contributions
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Grid(horizontalSpacing: 12, verticalSpacing: 12) {
                 GridRow {
-                    StatTile(value: store.stats?.goalsCompleted, label: "Goals completed")
-                    StatTile(value: store.stats?.tasksCompleted, label: "Tasks completed")
+                    StatTile(value: goals.completedCount, label: "Goals completed")
+                    StatTile(value: contributions.completedTotal, label: "Tasks completed")
                 }
                 GridRow {
-                    StatTile(value: store.stats?.activeGoals, label: "Active goals", total: GoalStore.capacity)
-                    StatTile(value: store.stats?.ongoingTasks, label: "Ongoing tasks")
+                    StatTile(value: goals.activeCount, label: "Active goals", total: GoalStore.capacity)
+                    StatTile(value: goals.hasLoaded ? tasks.ongoingCount(for: goals.goals) : nil, label: "Ongoing tasks")
                 }
             }
-            if let error = store.statsError {
+            if let error = goals.errorMessage {
                 MessageLabel(text: error).font(.footnote)
             }
         }

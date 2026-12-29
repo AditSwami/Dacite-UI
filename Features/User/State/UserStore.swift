@@ -20,13 +20,6 @@ final class UserStore {
     private(set) var authError: String?
     /// Ready-to-show text for the profile screen.
     private(set) var saveError: String?
-    /// The signed-in user's totals for the Profile tab.
-    /// Nil until they have loaded, so the tiles never show made-up zeros.
-    private(set) var stats: UserStats?
-    /// Ready to show when the last fetch of the totals failed.
-    private(set) var statsError: String?
-    /// Goes up with every fetch and sign-out, so only the newest answer for this user is kept.
-    @ObservationIgnored private var statsRequest = 0
     /// Called after every sign-out, including the ones this store starts itself when the session has expired.
     @ObservationIgnored var onSignOut: (() -> Void)?
 
@@ -76,9 +69,6 @@ final class UserStore {
         session.clear()
         user = nil
         saveError = nil
-        stats = nil
-        statsError = nil
-        statsRequest += 1
         authError = reason
         onSignOut?()
     }
@@ -86,25 +76,6 @@ final class UserStore {
     func clearAuthError() { authError = nil }
 
     // MARK: - Profile
-
-    /// A failed fetch keeps the numbers already shown.
-    func loadStats() async {
-        guard user != nil else { return }
-        statsRequest += 1
-        let request = statsRequest
-        do {
-            let loaded = try await repo.stats()
-            guard request == statsRequest else { return }
-            stats = loaded
-            statsError = nil
-        } catch let error as APIError where error.isCancelled {
-            // The user left the screen before the answer came: keep what's there.
-        } catch {
-            guard request == statsRequest else { return }
-            if (error as? APIError)?.isUnauthorized == true { return signOut(reason: ErrorMessages.sessionExpired) }
-            statsError = ErrorMessages.text(for: error, in: .general)
-        }
-    }
 
     func canRename(to name: String) -> Bool {
         let name = name.trimmingCharacters(in: .whitespaces)

@@ -204,11 +204,11 @@ While it loads there's a spinner. If it can't be fetched: the reason and **Try A
 stays there. With no goals: "No goals yet". Signing out forgets the fetched weeks, ignores replies still on the way and returns to this week.
 
 ### Profile ✅
-Needs the backend with `/users/stats` and `/users/photo`.
+Needs the backend with `total` on `/logs/heatmap`, and `/users/photo`.
 
 A tab, not a feature: its screen and account/settings code live in `Features/User`
-(`UserStore` for the account and stats, `UserPreferencesStore` for the photo and settings).
-Pulling down reloads the stats, contributions and photo.
+(`UserStore` for the account, `UserPreferencesStore` for the photo and settings).
+Pulling down reloads the goals, the active goals' tasks, contributions and photo.
 
 Top to bottom:
 1. **Photo** — a circle; with no photo it shows a person placeholder and a **+** badge. Tapping opens the
@@ -217,8 +217,10 @@ Top to bottom:
    The photo, in a circle, is also the Profile tab's icon (a person symbol without one).
 2. **Username** and member-since date, centered under the photo.
 3. **Stats** — four tiles, two by two: Goals completed (closed goals), Tasks completed (every finished task),
-   Active goals (out of 3, as "2/3") and Ongoing tasks (unfinished tasks of active goals). Fetched each time the
-   tab appears. "–" until loaded; if a fetch fails the old numbers stay, with the reason under the tiles.
+   Active goals (out of 3, as "2/3") and Ongoing tasks (unfinished tasks of active goals). Worked out from what the
+   app already holds: the goals, their tasks, and the all-time count sent with the heat map. Opening the tab only
+   fetches tasks an active goal is missing. "–" until loaded; a failed fetch keeps the old numbers, and if it was
+   the goals, the reason shows under the tiles.
 4. **Tasks per week** — a bar for each of the last 12 weeks (Sunday to Saturday), from the same days as the heat map,
    so a completed task counts at once. This week is brightest; only the busiest week's count is on the left.
 5. **Account** — Username → edit screen (optimistic rename, rolled back on failure). Password → new + confirm
@@ -244,7 +246,7 @@ Top to bottom:
 | Goal progress line length | 60 days, counting today | `ContributionStore.goalDaysShown` |
 | Profile trend length | 12 weeks, counting this one | `ContributionStore.trendWeeksShown` |
 | Daily reminder's default time | 9:00 AM | `UserPreferencesStore.defaultReminderTime` |
-| Goals counted as completed | status `closed` | backend, `/users/stats` |
+| Goals counted as completed | status `closed` | `GoalStore.completedCount` |
 | Review weeks to swipe through | 52, counting this one | `ContributionStore.reviewWeeksShown` |
 | Review daily average | whole number; this week over the days so far | `ContributionStore+Review` |
 | Review percentage | daily average against the week before; hidden at 0 | `ContributionStore+Review` |
@@ -269,11 +271,10 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/users/create` | POST | `{username, password}` → `UserAuth` | Sign up |
 | `/users/login` | POST | `{username, password}` → `UserAuth` | Sign in |
 | `/users/update` | PUT (Bearer) | `{username}` or `{password}` → `UserPublic` | Rename, change password |
-| `/users/stats` | GET (Bearer) | → `{goals_completed, tasks_completed, active_goals, ongoing_tasks}` | Profile |
 | `/users/photo` | GET (Bearer) | → `{photo}` (standard base64 JPEG, or null) | Profile, tab icon |
 | `/users/photo` | PUT (Bearer) | `{photo}` (JPEG, at most 1 MB) → `{photo}` | Profile |
 | `/users/photo` | DELETE (Bearer) | → `true`, also when there was none | Profile |
-| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date&timezone` (IANA name; days are counted in it) → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions |
+| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date&timezone` (IANA name; days are counted in it) → `{start_date, end_date, heatmap: [{date, count}], total}` (`total`: every task ever completed) | Contributions, Profile |
 | `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Goal |
 | `/logs/review` | GET (Bearer) | `?previous_start&start&end` (UTC instants; each period stops short of its end) → `{previous_start, start, end, total, previous_total, goals: [{gid, title, count, previous_count, tasks: [{tid, title, completion_time}]}]}` (`title` can be null) | Review |
 | `/goals/create` | POST (Bearer) | `{title, description, deadline, status}` → `GoalPublic` | Add Goal (repo only) |

@@ -69,13 +69,21 @@ final class SessionCoordinator {
         await tasks.loadTasks(for: goals.goals)
     }
 
-    /// Loads what the Profile tab shows from the server again: totals, days and photo.
+    /// Loads what the Profile tab shows from the server again: goals, days and photo, then the active goals' tasks.
     func reloadProfile() async {
-        async let stats: Void = users.loadStats()
+        async let allGoals: Void = goals.getAll()
         async let days: Void = contributions.load()
         async let photo: Void = preferences.loadPhoto()
-        _ = await (stats, days, photo)
+        _ = await (allGoals, days, photo)
+        await tasks.loadTasks(for: activeGoals)   // needs the goals first
     }
+
+    /// Loads tasks only for active goals that have none yet: one just created, or whose fetch failed.
+    func loadMissingTasks() async {
+        await tasks.loadTasks(for: activeGoals.filter { tasks.goalTasks[$0.id] == nil })
+    }
+
+    private var activeGoals: [Goal] { goals.goals.filter { $0.status == .active } }
 
     /// Loads one goal's tasks and progress line again.
     func reload(_ goal: Goal) async {

@@ -34,11 +34,6 @@ struct UserRepository {
         try await client.send("users/update", method: .put, body: UserUpdate(password: password))
     }
 
-    /// GET users/stats.
-    func stats() async throws -> UserStats {
-        try await client.send("users/stats")
-    }
-
     /// GET users/photo. Nil when there is none.
     func photo() async throws -> Data? {
         let reply: ProfilePhoto = try await client.send("users/photo")

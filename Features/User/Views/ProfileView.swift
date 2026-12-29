@@ -3,7 +3,7 @@
 //  Dacite-UI
 //
 //  The Profile tab: photo and username, stats, tasks per week, account, settings, sign out.
-//  Display only: UserStore owns the account and stats, UserPreferencesStore the photo and settings.
+//  Display only: UserStore owns the account, UserPreferencesStore the photo and settings.
 //
 
 import SwiftUI
@@ -57,7 +57,7 @@ struct ProfileView: View {
             .navigationBarTitleDisplayMode(.inline)
             .refreshable { await session.reloadProfile() }
             .task { await preferences.loadReminder() }
-            .task { await store.loadStats() }
+            .task { await session.loadMissingTasks() }
         }
     }
 }
