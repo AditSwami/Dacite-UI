@@ -33,4 +33,9 @@ struct UserRepository {
     func update(password: String) async throws -> User {
         try await client.send("users/update", method: .put, body: UserUpdate(password: password))
     }
+
+    /// GET users/stats.
+    func stats() async throws -> UserStats {
+        try await client.send("users/stats")
+    }
 }
