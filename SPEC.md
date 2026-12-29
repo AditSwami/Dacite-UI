@@ -167,7 +167,8 @@ Each week is one page, and the whole page swipes:
   week before (nothing when unchanged or there's nothing to compare with), above the week graph: one bar per day,
   with only the busiest day's task count on the left.
 - **Goals**: a card per goal with two bars (the shown week and the one before), "Needs work" when marked, and
-  each task finished for it with its weekday and id.
+  a "View N tasks" dropdown, closed at first, listing each task finished for it with its weekday and id.
+  A goal with nothing finished has no dropdown.
 
 ⏳ Everything shown is **sample data** (`WeekReview.sample`, through `ContributionStore.weekReview(of:)`), and a
 caption says so. Loading the real week, rounding the average, comparing an unfinished week and choosing which

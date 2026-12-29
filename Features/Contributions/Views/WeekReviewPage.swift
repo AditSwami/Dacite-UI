@@ -3,7 +3,7 @@
 //  Dacite-UI
 //
 //  One week of the Review tab: the daily average and graph, then a card for each goal
-//  with its two weeks and the tasks finished for it.
+//  with its two weeks and a dropdown of the tasks finished for it.
 //
 
 import SwiftUI
@@ -27,8 +27,8 @@ struct WeekReviewPage: View {
             ForEach(review.goals) { goal in
                 Section {
                     GoalCompareRow(goal: goal, scale: review.scale, isCurrentWeek: week == 0)
-                    ForEach(goal.tasks) { task in
-                        CompletedTaskRow(task: task)
+                    if !goal.tasks.isEmpty {
+                        GoalTasksDropdown(tasks: goal.tasks)
                     }
                 } header: {
                     // One heading for all the goal cards, on the first.
