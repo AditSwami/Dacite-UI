@@ -244,7 +244,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/users/create` | POST | `{username, password}` → `UserAuth` | Sign up |
 | `/users/get/{username}/{password}` | GET | (path) → `UserAuth` | Sign in |
 | `/users/update` | PUT (Bearer) | `{username}` or `{password}` → `UserPublic` | Rename, change password |
-| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date` → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions |
+| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date&timezone` (IANA name; days are counted in it) → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions |
 | `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Goal |
 | `/logs/review` | GET (Bearer) | `?previous_start&start&end` (UTC instants; each period stops short of its end) → `{previous_start, start, end, total, previous_total, goals: [{gid, title, count, previous_count, tasks: [{tid, title, completion_time}]}]}` (`title` can be null) | Review |
 | `/goals/create` | POST (Bearer) | `{title, description, deadline, status}` → `GoalPublic` | Add Goal (repo only) |
@@ -256,7 +256,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | Goal, Add Task |
 | `/tasks/create` | POST (Bearer) | `{gid, title, description?, deadline}` → `Task` | repo only |
 | `/tasks/update` | PUT (Bearer) | `{id}` + any of `title, description, status, deadline` → `Task` | repo only |
-| `/tasks/complete/{task_id}` | POST (Bearer) | → `{date, count: 1}`, the day it was logged under (the task is marked done, and deleted for good after 5 minutes) | Today, Goal |
+| `/tasks/complete/{task_id}` | POST (Bearer) | `?timezone` → `{date, count: 1}`, the day it was logged under (the task is marked done, and deleted for good after 5 minutes) | Today, Goal |
 | `/tasks/undoComplete/{tid}` | PUT (Bearer) | → `Task`, not done or deleted any more (its log, if any, is removed) | Today, Goal |
 | `/tasks/delete/{tid}` | DELETE (Bearer) | → `true` | Today, Goal |
 | `/inbox/getAll` | GET (Bearer) | → `[MessagePublic]` = `[{id, gid, title, description, deadline, created_at, read}]` | Inbox |

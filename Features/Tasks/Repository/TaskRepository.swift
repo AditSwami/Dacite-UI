@@ -40,8 +40,10 @@ struct TaskRepository {
 
     /// POST /tasks/complete/{task_id}. The backend logs the task, marks it done, and answers with the day
     /// it was logged under and a count of 1. It can be undone until the backend deletes it for good (5 minutes).
+    /// The phone's time zone is sent so that day is the one it is here.
     func complete(id: Int) async throws -> ContributionDay {
-        try await client.send("tasks/complete/\(id)", method: .post)
+        try await client.send("tasks/complete/\(id)", method: .post,
+                              query: [URLQueryItem(name: "timezone", value: TimeZone.current.identifier)])
     }
 
     /// PUT /tasks/undoComplete/{tid}. The backend removes the log and answers with the task, not done again.
