@@ -27,16 +27,6 @@ struct ReviewView: View {
                     }
                 }
                 .task(id: store.reviewWeek) { await store.loadReviewWeek() }
-                // Temporary: remove once the real week is loaded.
-                .safeAreaInset(edge: .bottom) {
-                    Text("Sample data, not your real tasks")
-                        .font(.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(Theme.background)
-                }
         }
     }
 }

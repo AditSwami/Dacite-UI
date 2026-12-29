@@ -53,7 +53,7 @@ Tasks features. Pulling down reloads contributions, goals and today's tasks. Top
 5. **Focus** — today's tasks, in the same rows as a goal's page, but with the due date and the goal each is from as two tiles side by side. Checkbox completes a task (haptic); overdue tasks are red.
    Completing draws a line through the title; swiping a task left deletes it. Either can be undone for 5 minutes, from the
    bar above the tab bar or by tapping the checkbox again; leaving the app ends that time early.
-   - **Completing** tells the server at once and counts in the contributions (heat map, goal line, Review). Undoing calls
+   - **Completing** tells the server at once and counts in the contributions (heat map, goal line; Review fetches again when shown). Undoing calls
      `/tasks/undoComplete/{tid}` and takes it back out; if that fails the task stays done, with the reason shown and
      another 5 minutes to retry. After that the task stays in the list as done and can't be unticked.
    - **Deleting** also tells the server at once. The task stays in the list, crossed out with a trash can for a checkbox,
@@ -154,24 +154,36 @@ as read; going back without saving changes nothing else.
 - **Accept** makes it a task with what's on the page, saved or not, and closes the page once the server confirms.
   ⏳ Failures aren't shown yet.
 
-### Review 🧪
+### Review ✅
+Needs the backend with `/logs/review`.
+
 A tab, not a feature: its screen and state live in `Features/Contributions` (`ContributionStore`), because it
-shows the same completed-task counts as the heat map, one week at a time.
+is about the same completed tasks as the heat map, one week at a time.
 
 Weekly review. Native large "Review" title with the week it covers as its subtitle
-(e.g. December 20 – 26), styled like Today's. Which week that is comes from `ContributionStore.reviewPeriod`
-(⏳ placeholder: Sun–Sat weeks). Swiping right shows the previous week, left the next; this week is the last.
+(e.g. December 20 – 26), styled like Today's. Weeks run Sunday to Saturday (`ContributionStore.reviewPeriod`).
+Swiping right shows the previous week, left the next; this week is the last.
 
 Each week is one page, and the whole page swipes:
 - **Average card**: the daily average as a whole number, with an arrow and the percentage up or down from the
-  week before (nothing when unchanged or there's nothing to compare with), above the week graph: one bar per day,
-  with only the busiest day's task count on the left.
-- **Goals**: a card per goal with two bars (the shown week and the one before), "Needs work" when marked, and
-  each task finished for it with its weekday and id.
+  week before, above the week graph: one bar per day, with only the busiest day's task count on the left.
+- **Goals**: a card per goal with two bars (the shown week and the one before) and "Needs work" when marked.
+  A goal with finished tasks also has a dropdown, closed at first: "Show 4 finished tasks" / "Hide finished tasks".
+  It lists each task with its weekday and id.
 
-⏳ Everything shown is **sample data** (`WeekReview.sample`, through `ContributionStore.weekReview(of:)`), and a
-caption says so. Loading the real week, rounding the average, comparing an unfinished week and choosing which
-goal needs work are stubs.
+Rules (`ContributionStore+Review`):
+- A task counts on the day it was finished, by the phone's calendar.
+- The average is over 7 days, or over the days so far (today included) for this week.
+- The percentage compares that average, unrounded, with the week before's over 7 days. Nothing is shown when it
+  rounds to 0, the week before had no tasks, or nothing is finished yet this week.
+- **Needs work** marks one goal: the one furthest behind its week before at the same rate per day (ties: the
+  first). None this week until something is finished.
+- Goals keep the server's order. A past week leaves out goals with nothing in either week.
+- A deleted goal reads "Deleted goal"; a task finished before the server kept titles reads "Finished task".
+
+A week is fetched when shown (and again each time, or by pulling down), and the week before it is fetched ahead.
+While it loads there's a spinner. If it can't be fetched: the reason and **Try Again**; a week already on screen
+stays there. With no goals: "No goals yet".
 
 ### Profile ✅ (stats 🧪)
 A tab, not a feature: its screen and account/settings code live in `Features/User`
@@ -203,6 +215,9 @@ Top to bottom:
 | Goal progress line length | 60 days, counting today | `ContributionStore.goalDaysShown` |
 | Review weeks to swipe through | 52, counting this one | `ContributionStore.reviewWeeksShown` |
 | Review graph minimum height | 5 tasks | `ContributionStore.reviewMinimumScale` |
+| Review daily average | whole number; this week over the days so far | `ContributionStore+Review` |
+| Review percentage | daily average against the week before; hidden at 0 | `ContributionStore+Review` |
+| Review "Needs work" | one goal: furthest behind the week before at the same rate | `ContributionStore+Review` |
 | "This week" for goal ranking | 7 days | ⏳ not in code yet (belongs on `GoalStore`) |
 | Untouched-goal warning | behind pace and 5+ days idle | ⏳ not in code yet (belongs on `GoalStore`) |
 | Heat map shades | 0, 1, 2, 3–4, 5+ tasks | `ContributionStore.level(for:)` |
@@ -223,8 +238,9 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/users/create` | POST | `{username, password}` → `UserAuth` | Sign up |
 | `/users/get/{username}/{password}` | GET | (path) → `UserAuth` | Sign in |
 | `/users/update` | PUT (Bearer) | `{username}` or `{password}` → `UserPublic` | Rename, change password |
-| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date` → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions, Review |
+| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date` → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions |
 | `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Goal |
+| `/logs/review` | GET (Bearer) | `?previous_start&start&end` (UTC instants; each period stops short of its end) → `{previous_start, start, end, total, previous_total, goals: [{gid, title, count, previous_count, tasks: [{tid, title, completion_time}]}]}` (`title` can be null) | Review |
 | `/goals/create` | POST (Bearer) | `{title, description, deadline, status}` → `GoalPublic` | Add Goal (repo only) |
 | `/goals/getall` | GET (Bearer) | → `[GoalPublic]` | Today |
 | `/goals/get/{goal_id}` | GET (Bearer) | → `GoalPublic` | repo only |
@@ -275,9 +291,8 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 ---
 
 ## Not done yet
-- Contributions: `ContributionRepository` exists, but `ContributionStore.load()` doesn't call it yet.
 - Inbox errors, search and goal filter.
-- Queue screen, saving an edited task, the edit goal screen, real data for Review.
+- Queue screen, saving an edited task, the edit goal screen.
 - Renewing the access token when it expires while the app is open.
 - Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
 - MCP Connections screen; notifications are allowed but nothing is scheduled yet.

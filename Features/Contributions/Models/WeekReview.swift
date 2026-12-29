@@ -17,6 +17,8 @@ struct WeekReview: Hashable {
     let busiestCount: Int
     let days: [ContributionDay]
     let goals: [GoalReview]
+    /// False when the server listed no goals at all. `goals` can be empty without this: a quiet past week.
+    let hasGoals: Bool
     /// The largest goal count of either week, at least 1: the full length of a goal's bar.
     let scale: Int
 }
