@@ -55,6 +55,7 @@ final class UserPreferencesStore {
             guard owner == generation, change == photoChange else { return }
             photo = loaded
             savedPhoto = loaded
+            photoError = nil   // what couldn't be saved is settled: this is what the server has
         } catch {
             // Nothing to say: the picture already on screen stays.
         }
