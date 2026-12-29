@@ -35,6 +35,16 @@ final class InboxStore {
         }
     }
 
+    // MARK: - Sign out
+
+    /// Forgets everything, so the next user starts empty.
+    func reset() {
+        pending = []
+        isSaving = false
+        searchText = ""
+        goalFilter = nil
+    }
+
     // MARK: - Search and filter
 
     /// What the user typed in the search bar.

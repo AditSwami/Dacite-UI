@@ -61,6 +61,22 @@ final class TaskStore {
         for goal in goals { await loadTasks(for: goal) }
     }
 
+    // MARK: - Sign out
+
+    /// Forgets everything, so the next user starts empty.
+    func reset() {
+        // Ends each pending undo wait first, or it would sleep on for a task that's no longer held.
+        removed.forEach { $0.wait?.cancel() }
+        removed = []
+        tasks = []
+        goalTasks = [:]
+        errorMessage = nil
+        removeError = nil
+        goalTasksError = nil
+        isSaving = false
+        saveError = nil
+    }
+
     // MARK: - Adding and editing
 
     func canSave(_ form: TaskForm) -> Bool { form.isValid && !isSaving }

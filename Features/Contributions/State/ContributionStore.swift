@@ -87,6 +87,17 @@ final class ContributionStore {
         }
     }
 
+    // MARK: - Sign out
+
+    /// Forgets everything, so the next user starts empty.
+    func reset() {
+        goalFilter = nil
+        days = []
+        errorMessage = nil
+        goalDays = [:]
+        resetReview()
+    }
+
     // MARK: - Adding
 
     /// Adds newly completed tasks to the loaded days: the heat map and the goal's line.

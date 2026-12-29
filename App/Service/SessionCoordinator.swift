@@ -26,6 +26,8 @@ final class SessionCoordinator {
         self.tasks = tasks
         self.contributions = contributions
         self.inbox = inbox
+        // Weak: `users` is held here, so a strong capture would keep both alive for good.
+        users.onSignOut = { [weak self] in self?.clearAll() }
     }
 
     // MARK: - Sign in / sign up
@@ -40,6 +42,7 @@ final class SessionCoordinator {
     func submit(_ form: AuthForm) async {
         await users.submit(form)
         guard users.user != nil else { return }   // UserStore already shows why it failed
+        clearAll()   // an answer to the previous user's request may have arrived after they signed out
         await loadAll()
     }
 
@@ -103,10 +106,14 @@ final class SessionCoordinator {
     // MARK: - Sign out
 
     func signOut(reason: String? = nil) {
-        users.signOut(reason: reason)
-        // TODO(Adit): clear the other stores so the next user doesn't see this one's data:
-        // each store needs a `reset()` (goals, tasks, contributions, inbox, and the preferences photo).
-        // UserStore also signs itself out on a 401 (renaming, changing the password) without
-        // coming through here; route those through this method so everything gets cleared.
+        users.signOut(reason: reason)   // `onSignOut` clears the other stores
+    }
+
+    /// Empties every store that holds the user's data. UserPreferencesStore drops its own when the user changes.
+    private func clearAll() {
+        goals.reset()
+        tasks.reset()
+        contributions.reset()
+        inbox.reset()
     }
 }

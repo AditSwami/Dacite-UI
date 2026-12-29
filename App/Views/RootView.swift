@@ -11,7 +11,6 @@ import SwiftUI
 struct RootView: View {
     @Environment(UserStore.self) private var userStore
     @Environment(UserPreferencesStore.self) private var preferences
-    @Environment(ContributionStore.self) private var contributions
     @Environment(TaskStore.self) private var tasks
     @Environment(\.scenePhase) private var scenePhase
 
@@ -30,11 +29,9 @@ struct RootView: View {
         }
         .animation(.bouncy, value: userStore.user == nil)
         .animation(.bouncy, value: userStore.isRestoring)
-        // The profile photo and Review's weeks belong to the signed-in user: dropped on sign-out.
-        // Here, not in `SessionCoordinator.signOut`, so a sign-out after a 401 is covered too.
+        // The profile photo belongs to the signed-in user: dropped on sign-out.
         .onChange(of: userStore.user?.username, initial: true) { old, new in
             preferences.userChanged(from: old, to: new)
-            if new == nil { contributions.resetReview() }
         }
         // Asks iOS for a moment longer, so the requests finish before the app is paused.
         .onChange(of: scenePhase) { _, phase in
