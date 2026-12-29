@@ -10,6 +10,10 @@ import Foundation
 struct WeekReview: Hashable {
     /// Tasks per day, as a whole number.
     let average: Int
+    /// The same average unrounded: where the graph's line goes.
+    let exactAverage: Double
+    /// The day picked on the graph; `goals` then covers that day alone.
+    let selectedDay: ContributionDay?
     /// How the daily average moved from the week before, in percent: above zero is up.
     /// Nil when it didn't move or the week before had no tasks.
     let changePercent: Int?
