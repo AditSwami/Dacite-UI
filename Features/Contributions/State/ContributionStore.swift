@@ -21,8 +21,6 @@ final class ContributionStore {
     static let goalDaysShown = 60
     /// How many weeks the Profile tab's trend graph shows, counting this one.
     static let trendWeeksShown = 12
-    /// Review's graph is at least this many tasks tall, so a one-task day doesn't fill it.
-    static let reviewMinimumScale = 5
     /// Every week Review can show, oldest first: 0 is this week, -1 the one before.
     /// Ends at 0, so a future week can never be reached.
     static let reviewWeeks = Array((1 - reviewWeeksShown)...0)
@@ -38,11 +36,18 @@ final class ContributionStore {
     private(set) var goalDays: [Goal.ID: [ContributionDay]] = [:]
 
     /// The week Review is showing, one of `reviewWeeks`.
-    var reviewWeek = 0
+    var reviewWeek = 0 {
+        didSet { if reviewWeek != oldValue { reviewDay = nil } }
+    }
+    /// Start of the day picked on Review's graph; nil shows the whole week.
+    private(set) var reviewDay: Date?
     /// What the server sent for each week Review has fetched. A week that isn't here hasn't loaded.
     private(set) var reviews: [Int: ReviewLog] = [:]
     /// Ready to show when the shown week couldn't be fetched.
     private(set) var reviewErrorMessage: String?
+
+    /// Goes up at each reset, so a reply to the last account's request is recognised and dropped.
+    private var reviewGeneration = 0
 
     private let repo: ContributionRepository
     /// Weeks start on Sunday, here and in `ContributionStore+Review`.
@@ -155,9 +160,22 @@ final class ContributionStore {
         return firstDay...lastDay
     }
 
+    /// Picks a day of the shown week. The same day again, or nil, goes back to the week; a future day does nothing.
+    func selectReviewDay(_ date: Date?) {
+        guard let date else {
+            reviewDay = nil
+            return
+        }
+        let day = calendar.startOfDay(for: date)
+        guard day <= calendar.startOfDay(for: .now) else { return }
+        reviewDay = reviewDay == day ? nil : day
+    }
+
     /// Forgets the fetched weeks and goes back to this week, so the next account never sees this one's.
     func resetReview() {
+        reviewGeneration += 1
         reviewWeek = 0
+        reviewDay = nil
         reviews = [:]
         reviewErrorMessage = nil
     }
@@ -165,18 +183,22 @@ final class ContributionStore {
     /// Fetches the week Review is showing, then the week before if it isn't loaded, so swiping back is instant.
     func loadReviewWeek() async {
         let week = reviewWeek
+        let generation = reviewGeneration
+        // A new week may have started since the day was picked.
+        if let day = reviewDay, !reviewPeriod.contains(day) { reviewDay = nil }
         reviewErrorMessage = nil   // a retry, or another week than the one that failed
         do {
             try await fetchReview(of: week)
         } catch {
             // Cancelled means the user swiped on or left. A retry can also outlive the week it was for.
-            if !Task.isCancelled, week == reviewWeek {
+            if !Task.isCancelled, week == reviewWeek, generation == reviewGeneration {
                 reviewErrorMessage = ErrorMessages.text(for: error, in: .general)
             }
             return
         }
         let before = week - 1
-        guard Self.reviewWeeks.contains(before), weekReview(of: before) == nil else { return }
+        guard generation == reviewGeneration,
+              Self.reviewWeeks.contains(before), weekReview(of: before) == nil else { return }
         try? await fetchReview(of: before)   // a failure stays silent: it's fetched again once shown
     }
 
@@ -185,6 +207,9 @@ final class ContributionStore {
         let start = reviewPeriod(of: week).lowerBound
         guard let end = calendar.date(byAdding: .day, value: 7, to: start),
               let previousStart = calendar.date(byAdding: .day, value: -7, to: start) else { return }
-        reviews[week] = try await repo.review(from: start, to: end, comparedFrom: previousStart)
+        let generation = reviewGeneration
+        let log = try await repo.review(from: start, to: end, comparedFrom: previousStart)
+        guard generation == reviewGeneration else { return }
+        reviews[week] = log
     }
 }
