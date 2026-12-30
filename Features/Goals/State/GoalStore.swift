@@ -103,6 +103,20 @@ final class GoalStore {
 
     func clearSaveError() { saveError = nil }
 
+    // MARK: - Queue
+
+    var hasQueued: Bool { goals.contains { $0.status == .queued } }
+
+    /// Queued goals whose title or description contains the search text, in the server's order.
+    func queued(matching search: String) -> [Goal] {
+        let text = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return goals.filter { goal in
+            goal.status == .queued && (text.isEmpty
+                || goal.title.localizedStandardContains(text)
+                || goal.description.localizedStandardContains(text))
+        }
+    }
+
     // MARK: - Per goal
 
     func done(_ goal: Goal) -> Int { taskCounts[goal.id]?.done ?? 0 }

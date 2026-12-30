@@ -206,7 +206,8 @@ const N=[
 ['ContributionLegend','ContributionLegend','view','contributions','Contributions','Features/Contributions/Views/ContributionLegend.swift',22,'The "Less ▢▢▢▢▢ More" key under the heat map.'],
 ['InboxView','InboxView','view','inbox','Inbox','Features/Inbox/Views/InboxView.swift',101,'The Inbox tab. Native List selection: Select turns on edit mode, checked rows live in @State, the bottom bar\'s Dismiss / Accept pass them to InboxStore. Search text and goal tab bind into InboxStore.'],
 ['GoalTabs','GoalTabs','view','inbox','Inbox','Features/Inbox/Views/GoalTabs.swift',24,'"All" plus one chip per goal name above the inbox list. Wraps FilterChips.'],
-['InboxRow','InboxRow','view','inbox','Inbox','Features/Inbox/Views/InboxRow.swift',48,'One suggestion: title, one-line description, InfoTiles for due date and goal, red clash tile when needed.'],
+['QueueView','QueueView','view','goals','Goals','Features/Goals/Views/QueueView.swift',54,'The queued goals, opened from Today. PreviewRow with a due date tile, a search bar, and empty states. GoalStore.queued(matching:) picks what shows.'],
+['InboxRow','InboxRow','view','inbox','Inbox','Features/Inbox/Views/InboxRow.swift',39,'One suggestion as a PreviewRow: InfoTiles for due date and goal, red clash tile when needed.'],
 ['InfoTile','InfoTile','view','inbox','Inbox','Features/Inbox/Views/InfoTile.swift',30,'A small tinted capsule with an icon and one short fact.'],
 ['InboxFullRow','InboxFullRow','view','inbox','Inbox','Features/Inbox/Views/InboxFullRow.swift',42,'The "Inbox is full" shortcut shown on Today. Moved into the Inbox feature. Sets AppRouter.tab = .inbox.'],
 ['ReviewView','ReviewView','view','contributions','Contributions','Features/Contributions/Views/ReviewView.swift',39,'The Review tab: small centred "Review" title with ContributionStore.reviewPeriod as its subtitle (e.g. December 20 – 26), then one swipeable page per week (ReviewPager, WeekReviewPage).'],
@@ -242,6 +243,7 @@ const N=[
 ['HeatCell','HeatCell','core','core','Components','Core/Components/HeatCell.swift',32,'One heat-map square, shaded 0–4.'],
 ['MessageLabel','MessageLabel','core','core','Components','Core/Components/MessageLabel.swift',26,'Red error or grey hint under a form.'],
 ['PlaceholderScreen','PlaceholderScreen','core','core','Components','Core/Components/PlaceholderScreen.swift',21,'"This screen isn\'t built yet."'],
+['PreviewRow','PreviewRow','core','core','Components','Core/Components/PreviewRow.swift',47,'The Mail-like row: title, optional date, chevron, two-line description, tiles. Used by the Inbox and the Queue.'],
 ['PrimaryButtonStyle','PrimaryButtonStyle','core','core','Components','Core/Components/PrimaryButtonStyle.swift',26,'The big accent button on the sign-in page.'],
 ['SectionHeader','SectionHeader','core','core','Components','Core/Components/SectionHeader.swift',24,'Bold section title aligned with the card edge.'],
 ['DueDateText','DueDateText','core','core','Formatting','Core/Formatting/DueDateText.swift',25,'"Due today", "2 days overdue"… and isOverdue().'],
@@ -286,7 +288,12 @@ TodayView>FocusRow:one per task
 TodayView>InboxFullRow:when inbox is full
 TodayView>EmptyRow:no goals / no tasks
 TodayView>SectionHeader:section titles
-TodayView>PlaceholderScreen:goal, task, Queue
+TodayView>PlaceholderScreen:goal, task
+TodayView>QueueView:Queue button
+QueueView>GoalStore:queued(matching:), getAll()
+QueueView>PreviewRow:one per queued goal
+QueueView>InfoTile:due date
+QueueView>DueDateText:due wording
 AuthView>AuthForm:owns as @State, binds fields
 AuthView>UserStore:submit(form), authError
 AuthView>MessageLabel:error / hint
@@ -327,6 +334,7 @@ InboxView>InboxRow:one per suggestion
 InboxView>GoalTabs:list header
 InboxView>PlaceholderScreen:suggestion detail
 GoalTabs>FilterChips:wraps
+InboxRow>PreviewRow:layout
 InboxRow>InfoTile:due, goal, clash
 InboxRow>DueDateText:due wording
 InboxFullRow>InboxStore:visible.count
@@ -438,7 +446,8 @@ const S=[
 ['Photo and notifications','Kept in memory until sign-out or relaunch','dev','This run'],
 ['Profile stats','UserStore.stats is zeros (TODO)','sample','Stub'],
 ['Review','Title and week only; period is a TODO','sample','Stub'],
-['Queue, goal / task detail, MCP','PlaceholderScreen','none','Not built'],
+['Queue','Lists queued goals, with search','live','Live'],
+['Goal / task detail, MCP','PlaceholderScreen','none','Not built'],
 ];
 
 const G=[

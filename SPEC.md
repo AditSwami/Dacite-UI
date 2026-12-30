@@ -41,7 +41,7 @@ next. Don't bundle unrequested cleanups or renames into a change; mention them a
 ### Today 🧪
 Not a feature: a screen (`App/TodayView.swift`) built from the Contributions, Inbox, Goals and
 Tasks features. Pulling down reloads contributions, goals and today's tasks. Top to bottom:
-1. **Header** — native navigation bar: large "Today" title with the date (e.g. Friday, December 18) as its subtitle; collapses to an inline title on scroll. Archive button in the toolbar → Queue ⏳.
+1. **Header** — native navigation bar: large "Today" title with the date (e.g. Friday, December 18) as its subtitle; collapses to an inline title on scroll. Archive button in the toolbar → Queue.
 2. **Contributions** — heat map of tasks completed, last 20 weeks, one column per week (Sun–Sat, no row labels).
    Short month names (Sep, Oct…) run along the top, each over the week holding the 1st.
    A day is only what the server sends, `{date, count}`; its shade, "today" and "future" are worked out by
@@ -116,6 +116,11 @@ when they can't be used:
 **Save** and **Add to Queue** send the goal and close the page once the server accepts it; if it doesn't, the reason
 shows under the due date.
 ⏳ Replace Goal doesn't send anything yet: `GoalStore.replaceGoal(with:)` and the field rules in `GoalForm` are stubs.
+
+### Queue 🧪
+Opened from the archive button in Today's toolbar. Lists the queued goals in the server's order, laid out like the
+Inbox without the goal tile: title, two-line description and a due date tile. A search bar (always shown) matches the
+title or description. Tapping a goal opens its page; pulling down reloads the goals. There are no queue actions.
 
 ### Add Task 🧪
 Opened from the **+** on a goal's page (that goal starts picked). Looks like Add Goal: title and description with
@@ -329,6 +334,6 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 
 ## Not done yet
 - Inbox errors, search and goal filter.
-- Queue screen, saving an edited task, the edit goal screen.
+- Saving an edited task, the edit goal screen.
 - "Niches completed" on Profile (goals have no category yet).
 - MCP Connections screen.

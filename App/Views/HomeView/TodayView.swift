@@ -14,7 +14,6 @@ struct TodayView: View {
     @Environment(TaskStore.self) private var tasks
     @Environment(InboxStore.self) private var inbox
     @Environment(SessionCoordinator.self) private var session
-    @State private var showsQueue = false
     @State private var showsAddGoal = false
 
     var body: some View {
@@ -113,12 +112,16 @@ struct TodayView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Parked goals", systemImage: "archivebox") { showsQueue = true }
+                    NavigationLink(value: TodayPage.queue) { Label("Queue", systemImage: "archivebox") }
                 }
             }
             .navigationDestination(for: Goal.self) { GoalView(goal: $0) }
             .navigationDestination(for: GoalTask.self) { TaskView(task: $0) }
-            .navigationDestination(isPresented: $showsQueue) { PlaceholderScreen(title: "Queue", systemImage: "archivebox") }
+            .navigationDestination(for: TodayPage.self) { page in
+                switch page {
+                case .queue: QueueView()
+                }
+            }
             .navigationDestination(isPresented: $showsAddGoal) { AddGoalView() }
             .animation(.snappy, value: inbox.isFull)
             .animation(.snappy, value: tasks.focusTasks)
