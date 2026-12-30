@@ -51,20 +51,9 @@ extension TaskStore {
     /// so a day is never called free too early.
     func tasks(dueOn day: Date, for goals: [Goal]) -> [GoalTask]? {
         guard goals.allSatisfy({ goalTasks[$0.id] != nil }) else { return nil }
-        let sorted = goals.flatMap { goalTasks[$0.id] ?? [] }.filter { !isDeleted($0) }.sorted { $0.deadline < $1.deadline }
-        let calendar = Calendar.current
-        let dayStart = calendar.startOfDay(for: day)
-
-        // Binary search for the first task due on or after the start of the day.
-        var low = 0, high = sorted.count
-        while low < high {
-            let middle = (low + high) / 2
-            if sorted[middle].deadline < dayStart { low = middle + 1 } else { high = middle }
-        }
-        // Then step forward until a task falls on another day.
-        var end = low
-        while end < sorted.count, calendar.isDate(sorted[end].deadline, inSameDayAs: day) { end += 1 }
-        return Array(sorted[low..<end])
+        return goals.flatMap { goalTasks[$0.id] ?? [] }
+            .filter { !isDeleted($0) && Calendar.current.isDate($0.deadline, inSameDayAs: day) }
+            .sorted { $0.deadline < $1.deadline }
     }
 
     /// Unfinished tasks of the active goals among `goals`; nil until each of those has its tasks loaded.
