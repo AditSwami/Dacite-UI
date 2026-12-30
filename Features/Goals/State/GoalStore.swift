@@ -82,7 +82,10 @@ final class GoalStore {
         saveError = nil
         do {
             let goal = try await repo.create(title: form.title, description: form.description, deadline: form.deadline, status: status)
-            goals.append(goal)
+            if goal.status == .active {
+                goals.append(goal)
+            } else if goal.status == .queued {}
+                
             errorMessage = nil
             return true
         } catch {

@@ -37,7 +37,7 @@ final class TaskStore {
 
     func loadTodaysTasks() async {
         do {
-            tasks = try await repo.getTodaysTasks(from: .daysFromToday(0), to: .daysFromToday(1))
+            tasks = try await repo.getTodaysTasks(to: .daysFromToday(1))
             errorMessage = nil
         } catch let error as APIError where error.isCancelled {
             // The user left the screen before the answer came: keep what's there.

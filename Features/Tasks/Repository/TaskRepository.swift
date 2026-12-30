@@ -14,9 +14,8 @@ struct TaskRepository {
 
     /// GET /tasks/get/todays: tasks due from `start` up to, but not including, `end`. The backend can't know
     /// which day it is here, so it's told. Sent in UTC.
-    func getTodaysTasks(from start: Date, to end: Date) async throws -> [GoalTask] {
-        try await client.send("tasks/get/todays", query: [URLQueryItem(name: "start", value: start.ISO8601Format()),
-                                                          URLQueryItem(name: "end", value: end.ISO8601Format())])
+    func getTodaysTasks(to end: Date) async throws -> [GoalTask] {
+        try await client.send("tasks/get/todays", query: [URLQueryItem(name: "end", value: end.ISO8601Format())])
     }
 
     /// GET /tasks/get/forGoal/{gid}: every task of one goal.

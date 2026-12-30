@@ -38,7 +38,9 @@ struct TodayView: View {
 
                 Section {
                     ForEach(goals.goals) { goal in
-                        NavigationLink(value: goal) { GoalRow(goal: goal) }
+                        if goal.status == .active {
+                            NavigationLink(value: goal) { GoalRow(goal: goal) }
+                        }
                     }
                     if goals.goals.isEmpty {
                         FrostedPlaceholder(message: goals.errorMessage ?? "There are no goals",
