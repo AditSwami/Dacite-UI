@@ -203,21 +203,32 @@ A week is fetched when shown (and again each time, when the app comes back with 
 While it loads there's a spinner. If it can't be fetched: the reason and **Try Again**; a week already on screen
 stays there. With no goals: "No goals yet". Signing out forgets the fetched weeks, ignores replies still on the way and returns to this week.
 
-### Profile ✅ (stats 🧪)
+### Profile ✅
+Needs the backend with `total` on `/logs/heatmap`, and `/users/photo`.
+
 A tab, not a feature: its screen and account/settings code live in `Features/User`
-(`UserStore` for the account and stats, `UserPreferencesStore` for the photo and settings).
+(`UserStore` for the account, `UserPreferencesStore` for the photo and settings).
+Pulling down reloads the goals, the active goals' tasks, contributions and photo.
 
 Top to bottom:
 1. **Photo** — a circle; with no photo it shows a person placeholder and a **+** badge. Tapping opens the
-   system photo picker; long-press → Remove Photo. Kept in memory only (resized to 600 px): it lasts
-   until sign-out or relaunch. Nothing is saved on the device, and the backend has no photo field yet.
+   system photo picker; long-press → Remove Photo. Resized to 600 px and kept on the server. A change shows at once;
+   if it can't be saved, the previous photo comes back with the reason. Changes are sent one at a time, in order.
+   The photo, in a circle, is also the Profile tab's icon (a person symbol without one).
 2. **Username** and member-since date, centered under the photo.
-3. **Stats** — two tiles: Goals completed (all tasks done) and Tasks completed (sum of daily activity). 🧪 zero until goals are wired.
+3. **Stats** — four tiles, two by two: Goals completed (closed goals), Tasks completed (every finished task),
+   Active goals (out of 3, as "2/3") and Ongoing tasks (unfinished tasks of active goals). Worked out from what the
+   app already holds: the goals, their tasks, and the all-time count sent with the heat map. Opening the tab only
+   fetches tasks an active goal is missing. "–" until loaded; a failed fetch keeps the old numbers, and the reason
+   shows under the tiles.
 4. **Account** — Username → edit screen (optimistic rename, rolled back on failure). Password → new + confirm
    (≥ 8, must match), sent with `PUT /users/update`. Both close once the server accepts.
-5. **Settings** — Notifications switch (asks iOS for permission; stays off if refused; starts off each launch and after sign-out, nothing is saved on the device).
+5. **Settings** — **Daily reminder** switch and, when on, its **Time** (default 9:00 AM). One repeating local
+   notification: "Today’s focus" / "Pick one task and finish it." Turning it on asks for permission; it stays off if
+   refused, and counts as off if permission is later withdrawn. The app saves nothing: the switch and time are read
+   back from what iOS has scheduled. Signing out removes it.
    MCP Connections ⏳ placeholder.
-6. **Sign Out** (confirmed).
+7. **Sign Out** (confirmed).
 
 ---
 
@@ -231,6 +242,8 @@ Top to bottom:
 | Time to undo a completed or deleted task | 5 minutes | `TaskStore.undoTime` |
 | Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
 | Goal progress line length | 60 days, counting today | `ContributionStore.goalDaysShown` |
+| Daily reminder's default time | 9:00 AM | `UserPreferencesStore.defaultReminderTime` |
+| Goals counted as completed | status `closed` | `GoalStore.completedCount` |
 | Review weeks to swipe through | 52, counting this one | `ContributionStore.reviewWeeksShown` |
 | Review daily average | whole number; this week over the days so far | `ContributionStore+Review` |
 | Review percentage | daily average against the week before; hidden at 0 | `ContributionStore+Review` |
@@ -255,7 +268,10 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/users/create` | POST | `{username, password}` → `UserAuth` | Sign up |
 | `/users/login` | POST | `{username, password}` → `UserAuth` | Sign in |
 | `/users/update` | PUT (Bearer) | `{username}` or `{password}` → `UserPublic` | Rename, change password |
-| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date&timezone` (IANA name; days are counted in it) → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions |
+| `/users/photo` | GET (Bearer) | → `{photo}` (standard base64 JPEG, or null) | Profile, tab icon |
+| `/users/photo` | PUT (Bearer) | `{photo}` (JPEG, at most 1 MB) → `{photo}` | Profile |
+| `/users/photo` | DELETE (Bearer) | → `true`, also when there was none | Profile |
+| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date&timezone` (IANA name; days are counted in it) → `{start_date, end_date, heatmap: [{date, count}], total}` (`total`: every task ever completed) | Contributions, Profile |
 | `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Goal |
 | `/logs/review` | GET (Bearer) | `?previous_start&start&end` (UTC instants; each period stops short of its end) → `{previous_start, start, end, total, previous_total, goals: [{gid, title, count, previous_count, tasks: [{tid, title, completion_time}]}]}` (`title` can be null) | Review |
 | `/goals/create` | POST (Bearer) | `{title, description, deadline, status}` → `GoalPublic` | Add Goal (repo only) |
@@ -283,7 +299,7 @@ lists still return those tasks until the backend purges them, 5 minutes later. T
 
 `UserAuth` = `{username, created_at, updated_at, access_token, refresh_token, token_type}`. Access tokens last
 1 hour, refresh tokens 30 days.
-`GET /users/get` with the refresh token as Bearer → `UserAuth` with new tokens.
+`POST /users/get` with the refresh token as Bearer → `UserAuth` with new tokens.
 
 ## Errors
 
@@ -314,5 +330,5 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 ## Not done yet
 - Inbox errors, search and goal filter.
 - Queue screen, saving an edited task, the edit goal screen.
-- Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
-- MCP Connections screen; notifications are allowed but nothing is scheduled yet.
+- "Niches completed" on Profile (goals have no category yet).
+- MCP Connections screen.

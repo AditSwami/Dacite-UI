@@ -36,7 +36,10 @@ struct UserPhoto: View {
         .accessibilityLabel(photo == nil ? "Add profile photo" : "Change profile photo")
         .task(id: item) {
             guard let item else { return }
-            onPick(try? await item.loadTransferable(type: Data.self))
+            let data = try? await item.loadTransferable(type: Data.self)
+            // Cancelled means the view went away (perhaps by signing out): that isn't an unreadable photo.
+            guard !Task.isCancelled else { return }
+            onPick(data)
             self.item = nil
         }
     }

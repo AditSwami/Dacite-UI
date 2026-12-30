@@ -15,6 +15,8 @@ final class GoalStore {
     static let capacity = 3
 
     private(set) var goals: [Goal] = []
+    /// True once the goals have been fetched, so an empty list isn't counted as none too early.
+    private(set) var hasLoaded = false
     /// Task counts per goal. Goals missing here count as 0/0.
     private(set) var taskCounts: [Goal.ID: TaskCounts] = [:]
 
@@ -33,6 +35,7 @@ final class GoalStore {
     func getAll() async {
         do {
             goals = try await repo.getAll()
+            hasLoaded = true
             errorMessage = nil
         } catch let error as APIError where error.isCancelled {
             // The user left the screen before the answer came: keep what's there.
@@ -46,6 +49,7 @@ final class GoalStore {
     /// Forgets everything, so the next user starts empty.
     func reset() {
         goals = []
+        hasLoaded = false
         taskCounts = [:]
         errorMessage = nil
         isSaving = false
@@ -59,6 +63,12 @@ final class GoalStore {
 
     /// Every active goal slot is taken. Queued and closed goals don't count.
     var isFull: Bool { goals.count { $0.status == .active } >= Self.capacity }
+
+    /// Nil until the goals have loaded.
+    var activeCount: Int? { hasLoaded ? goals.count { $0.status == .active } : nil }
+
+    /// Closed goals; nil until the goals have loaded.
+    var completedCount: Int? { hasLoaded ? goals.count { $0.status == .closed } : nil }
 
     func canSave(_ form: GoalForm) -> Bool { canQueue(form) && !isFull }
 
