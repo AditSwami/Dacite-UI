@@ -32,7 +32,7 @@ struct APIClient {
         return try await send(url: url, method: method, body: body, auth: auth)
     }
 
-    /// For routes with values in the path. Encodes each segment, so a "/" in a password is safe.
+    /// For routes with values in the path. Encodes each segment, so a "/" in a value stays inside it.
     func send<T: Decodable>(
         segments: [String],
         method: HTTPMethod = .get,

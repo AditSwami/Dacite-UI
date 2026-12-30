@@ -10,14 +10,15 @@ import Foundation
 struct UserRepository {
     let client: APIClient
 
-    /// GET users/get/{username}/{password}. The backend takes the credentials in the path.
+    /// POST users/login. The credentials go in the body, so they stay out of server logs.
     func signIn(username: String, password: String) async throws -> AuthResponse {
-        try await client.send(segments: ["users", "get", username, password], auth: .none)
+        try await client.send("users/login", method: .post, body: Credentials(username: username, password: password),
+                              auth: .none)
     }
 
-    /// GET users/get. Sends the refresh token and gets back the user with new tokens.
+    /// POST users/get. Sends the refresh token and gets back the user with new tokens.
     func refreshSession() async throws -> AuthResponse {
-        try await client.send("users/get", auth: .refresh)
+        try await client.send("users/get", method: .post, auth: .refresh)
     }
 
     func signUp(username: String, password: String) async throws -> AuthResponse {
