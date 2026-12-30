@@ -54,10 +54,13 @@ Tasks features. Pulling down reloads contributions, goals and today's tasks. Top
    by longest time since last worked on. Each row: title, done/total, progress bar, due date, on/behind
    pace. A goal that is behind pace and has had no task done for 5+ days shows a small red
    "Untouched for N days" warning. On-pace goals never show it.
+   - **done** is every task ever completed for the goal (`completed_tasks`); **total** is done plus its open tasks
+     (not done or deleted). Shows "–", with an empty bar, until both are known.
 5. **Focus** — today's tasks, in the same rows as a goal's page, but with the due date and the goal each is from as two tiles side by side. Checkbox completes a task (haptic); overdue tasks are red.
    Completing draws a line through the title; swiping a task right completes it too, and left deletes it. Either can be undone for 5 minutes, from the
    bar above the tab bar or by tapping the checkbox again; leaving the app ends that time early.
-   - **Completing** tells the server at once and counts in the contributions (heat map, goal line; Review fetches again when shown). Undoing calls
+   - **Completing** tells the server at once and counts in the contributions (heat map, goal line; Review fetches again when shown) and, with the tick,
+     in its goal's done/total. Undoing calls
      `/tasks/undoComplete/{tid}` and takes it back out; if that fails the task stays done, with the reason shown and
      another 5 minutes to retry. After that the task stays in the list as done and can't be unticked.
    - **Deleting** also tells the server at once. The task stays in the list, crossed out with a trash can for a checkbox,
@@ -219,7 +222,7 @@ Top to bottom:
 3. **Stats** — four tiles, two by two: Goals completed (closed goals), Tasks completed (every finished task),
    Active goals (out of 3, as "2/3") and Ongoing tasks (unfinished tasks of active goals). Worked out from what the
    app already holds: the goals, their tasks, and the all-time count sent with the heat map. Opening the tab only
-   fetches tasks an active goal is missing. "–" until loaded; a failed fetch keeps the old numbers, and the reason
+   fetches tasks a goal is missing. "–" until loaded; a failed fetch keeps the old numbers, and the reason
    shows under the tiles.
 4. **Account** — Username → edit screen (optimistic rename, rolled back on failure). Password → new + confirm
    (≥ 8, must match), sent with `PUT /users/update`. Both close once the server accepts.
@@ -293,6 +296,9 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/inbox/accept` | POST (Bearer) | `MessagePublic` → `Task` (made from the values sent; the message is deleted) | Inbox, Suggestion |
 | `/inbox/markUnread/{message_id}` | POST (Bearer) | → `null`, once `read` is cleared | Inbox |
 | `/inbox/delete/{message_id}` | DELETE (Bearer) | → `true` | Inbox, Suggestion (Dismiss) |
+
+`GoalPublic` includes `completed_tasks`: how many of the goal's tasks have ever been completed, counted from
+`task_logs` since finished tasks are purged. Without it the app shows "–".
 
 `Task` includes `removed_at`: when it was completed (`status` is true) or deleted (`status` is false), else null. The
 lists still return those tasks until the backend purges them, 5 minutes later. The app uses it to show deleted tasks as deleted.

@@ -101,6 +101,7 @@ struct TodayView: View {
                 }
             }
             .refreshable { await session.loadAll() }
+            .task { await session.loadMissingTasks() }   // a goal just added gets its count on returning
             .navigationTitle("Today")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
