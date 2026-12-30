@@ -15,4 +15,6 @@ struct ContributionMap: Decodable, Hashable {
     /// One entry per day from `startDate` to `endDate`, oldest first; days with nothing done have 0.
     let heatmap: [ContributionDay]
     let gid: Int?
+    /// Every task ever completed; only the heat map of all goals sends it.
+    let total: Int?
 }

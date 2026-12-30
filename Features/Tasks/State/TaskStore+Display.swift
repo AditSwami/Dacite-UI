@@ -67,6 +67,13 @@ extension TaskStore {
         return Array(sorted[low..<end])
     }
 
+    /// Unfinished tasks of the active goals among `goals`; nil until each of those has its tasks loaded.
+    func ongoingCount(for goals: [Goal]) -> Int? {
+        let active = goals.filter { $0.status == .active }
+        guard active.allSatisfy({ goalTasks[$0.id] != nil }) else { return nil }
+        return active.flatMap { goalTasks[$0.id] ?? [] }.count(where: canRemove)
+    }
+
     // MARK: - Per task
 
     /// The task as the lists hold it now, for a page opened with an older copy. That copy, if no list has it.

@@ -16,9 +16,9 @@ struct UserRepository {
                               auth: .none)
     }
 
-    /// GET users/get. Sends the refresh token and gets back the user with new tokens.
+    /// POST users/get. Sends the refresh token and gets back the user with new tokens.
     func refreshSession() async throws -> AuthResponse {
-        try await client.send("users/get", auth: .refresh)
+        try await client.send("users/get", method: .post, auth: .refresh)
     }
 
     func signUp(username: String, password: String) async throws -> AuthResponse {
@@ -32,5 +32,22 @@ struct UserRepository {
 
     func update(password: String) async throws -> User {
         try await client.send("users/update", method: .put, body: UserUpdate(password: password))
+    }
+
+    /// GET users/photo. Nil when there is none.
+    func photo() async throws -> Data? {
+        let reply: ProfilePhoto = try await client.send("users/photo")
+        return reply.photo
+    }
+
+    /// PUT users/photo. Takes a JPEG and returns what the server saved.
+    func update(photo: Data) async throws -> Data? {
+        let reply: ProfilePhoto = try await client.send("users/photo", method: .put, body: ProfilePhoto(photo: photo))
+        return reply.photo
+    }
+
+    /// DELETE users/photo. Succeeds when there was none too.
+    func deletePhoto() async throws {
+        let _: Bool = try await client.send("users/photo", method: .delete)
     }
 }
