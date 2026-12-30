@@ -38,10 +38,10 @@ final class SessionCoordinator {
     // MARK: - Sign in / sign up
     
     func launch() async {
-        await preferences.loadReminder()
         await users.launchSignIn()
         guard users.user != nil else { return }
         await loadAll()
+        await preferences.loadReminder()   // last: iOS can be slow to answer, and sign-in doesn't need it
     }
 
     /// Signs in or creates the account, then loads everything the user needs.
