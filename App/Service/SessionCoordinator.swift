@@ -46,12 +46,14 @@ final class SessionCoordinator {
         await loadAll()
     }
 
-    /// Loads contributions, goals, today's tasks, the inbox and every goal's tasks, one after another.
+    /// Loads contributions, goals, today's tasks and the inbox side by side, then every goal's tasks.
     func loadAll() async {
-        await contributions.load()
-        await goals.getAll()
-        await tasks.loadTodaysTasks()
-        await reloadInbox()
+        async let days: Void = contributions.load()
+        async let allGoals: Void = goals.getAll()
+        async let today: Void = tasks.loadTodaysTasks()
+        async let suggestions: Void = inbox.load()
+        _ = await (days, allGoals, today, suggestions)
+        await tasks.loadTasks(for: goals.goals)   // needs the goals first
     }
 
     /// Loads the inbox again, then every goal's tasks, which `clashCount(for:)` compares it with.

@@ -32,6 +32,8 @@ final class UserStore {
     init(repo: UserRepository, session: TokenStore) {
         self.repo = repo
         self.session = session
+        // Any request can find the session over; weak, because `session` is held here.
+        session.onExpired = { [weak self] in self?.signOut(reason: ErrorMessages.sessionExpired) }
     }
 
     // MARK: - Sign in / sign up

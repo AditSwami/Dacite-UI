@@ -70,6 +70,8 @@ final class ContributionStore {
         do {
             days = try await repo.all(from: range.start, to: range.end).heatmap
             errorMessage = nil
+        } catch let error as APIError where error.isCancelled {
+            // The user left the screen before the answer came: keep what's there.
         } catch {
             errorMessage = ErrorMessages.text(for: error, in: .general)
         }

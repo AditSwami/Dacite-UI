@@ -30,8 +30,10 @@ struct ContributionRepository {
         ])
     }
 
+    /// The range, plus the phone's time zone so the server counts each task on the day it was here.
     private func range(_ start: Date, _ end: Date) -> [URLQueryItem] {
         [URLQueryItem(name: "start_date", value: start.ISO8601Format()),
-         URLQueryItem(name: "end_date", value: end.ISO8601Format())]
+         URLQueryItem(name: "end_date", value: end.ISO8601Format()),
+         URLQueryItem(name: "timezone", value: TimeZone.current.identifier)]
     }
 }

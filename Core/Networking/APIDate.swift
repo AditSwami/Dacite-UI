@@ -27,12 +27,13 @@ enum APIDate {
         return formatter
     }()
 
+    /// Matches the digits past milliseconds. Built once: `parse` runs for every date in every answer.
+    private static let extraDigits = #/(\.\d{3})\d+/#
+
     static func parse(_ text: String) -> Date? {
         if text.count == 10, let day = dayFormatter.date(from: text) { return day }
         var value = text
-        if let regex = try? Regex(#"(\.\d{3})\d+"#) {
-            value = value.replacing(regex) { String($0.output[1].substring ?? "") }
-        }
+        value = value.replacing(extraDigits) { String($0.output.1) }
         let hasZone = value.hasSuffix("Z") || value.range(of: #"[+-]\d{2}:?\d{2}$"#, options: .regularExpression) != nil
         if !hasZone { value += "Z" }
         if !value.contains(".") {

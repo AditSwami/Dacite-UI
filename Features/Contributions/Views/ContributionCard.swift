@@ -24,6 +24,5 @@ struct ContributionCard: View {
                 }
             }
         }
-        .task { await store.load() }
     }
 }

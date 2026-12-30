@@ -28,11 +28,15 @@ next. Don't bundle unrequested cleanups or renames into a change; mention them a
   stays up until the saved session is checked, then the tabs or this page appear.
 - The 30-day refresh token is saved in the Keychain (`TokenStore`) and removed on sign-out; the 1-hour access
   token stays in memory. `UserStore.launchSignIn()` signs in with it on launch; a 401 signs out.
+- A request refused with a 401 while the app is open renews the tokens and is sent once more; requests failing together
+  share one renewal. If the refresh token is refused too (or the repeated request is), the user is signed out. A renewal
+  that fails for any other reason (offline, server down) shows that error and keeps them signed in.
 - Native segmented picker switches Sign In ⇄ Create Account. One form card, one primary button.
 - Create Account checks before sending: username 3–50 characters, password ≥ 8, passwords match.
 - Server errors appear under the fields in plain words (see *Errors*).
-- Sign in, sign up and sign out go through `SessionCoordinator` (`App/`), which then loads goals,
-  tasks and contributions side by side, and clears them on sign-out, including when the session has expired.
+- Sign in, sign up and sign out go through `SessionCoordinator` (`App/`), which then loads
+  contributions, goals, today's tasks and the inbox side by side, then every goal's tasks, and clears them on sign-out,
+  including when the session has expired.
 
 ### Today 🧪
 Not a feature: a screen (`App/TodayView.swift`) built from the Contributions, Inbox, Goals and
@@ -94,7 +98,7 @@ and due date (date only), with **Save** at the bottom.
 ⏳ Save doesn't send anything yet: `TaskStore.update(_:with:)` and the field rules in `TaskForm` are stubs.
 ⏳ Changing the task's goal isn't possible: `/tasks/update` doesn't accept `gid`.
 
-### Add Goal ⏳
+### Add Goal 🧪
 Opened from the **+** in Today's Goals header, or the **Add goal** button when there are no goals. Title and
 description are separate fields with their own headers, then the due date (date only). Three buttons below; greyed out
 when they can't be used:
@@ -104,16 +108,18 @@ when they can't be used:
 | 0–2 | on | on | off |
 | 3 (full) | off | on | on |
 
-⏳ The buttons don't send anything yet: `GoalStore.create(_:as:)`, `GoalStore.replaceGoal(with:)` and the field
-rules in `GoalForm` are stubs.
+**Save** and **Add to Queue** send the goal and close the page once the server accepts it; if it doesn't, the reason
+shows under the due date.
+⏳ Replace Goal doesn't send anything yet: `GoalStore.replaceGoal(with:)` and the field rules in `GoalForm` are stubs.
 
-### Add Task ⏳
+### Add Task 🧪
 Opened from the **+** on a goal's page (that goal starts picked). Looks like Add Goal: title and description with
 their own headers, then the due date (date only) and the goal it's for.
 **Same day** lists the other tasks, from every goal, due on the chosen date, styled like Focus tasks but with only the title and a tile naming the goal (`/tasks/get/forGoal/{gid}` for each goal).
-**Save** is at the bottom.
+**Save** is at the bottom, greyed out until a goal is picked. The new task shows on its goal's page, and in Focus if
+due today. If it can't be saved, the reason shows under the goal.
 
-⏳ Save doesn't send anything yet: `TaskStore.create(_:)` and the field rules in `TaskForm` are stubs.
+⏳ The field rules in `TaskForm` are stubs.
 Until every goal's tasks have loaded, Same day says "Can’t check for other tasks yet" (`TaskStore.tasks(dueOn:for:)`).
 
 ### Inbox 🧪
@@ -242,9 +248,9 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | Endpoint | Method | Body → Response | Used by |
 |---|---|---|---|
 | `/users/create` | POST | `{username, password}` → `UserAuth` | Sign up |
-| `/users/get/{username}/{password}` | GET | (path) → `UserAuth` | Sign in |
+| `/users/login` | POST | `{username, password}` → `UserAuth` | Sign in |
 | `/users/update` | PUT (Bearer) | `{username}` or `{password}` → `UserPublic` | Rename, change password |
-| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date` → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions |
+| `/logs/heatmap` | GET (Bearer) | `?start_date&end_date&timezone` (IANA name; days are counted in it) → `{start_date, end_date, heatmap: [{date, count}]}` | Contributions |
 | `/logs/goalmap` | GET (Bearer) | same + `gid` → same + `gid` | Goal |
 | `/logs/review` | GET (Bearer) | `?previous_start&start&end` (UTC instants; each period stops short of its end) → `{previous_start, start, end, total, previous_total, goals: [{gid, title, count, previous_count, tasks: [{tid, title, completion_time}]}]}` (`title` can be null) | Review |
 | `/goals/create` | POST (Bearer) | `{title, description, deadline, status}` → `GoalPublic` | Add Goal (repo only) |
@@ -256,7 +262,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | Goal, Add Task |
 | `/tasks/create` | POST (Bearer) | `{gid, title, description?, deadline}` → `Task` | repo only |
 | `/tasks/update` | PUT (Bearer) | `{id}` + any of `title, description, status, deadline` → `Task` | repo only |
-| `/tasks/complete/{task_id}` | POST (Bearer) | → `{date, count: 1}`, the day it was logged under (the task is marked done, and deleted for good after 5 minutes) | Today, Goal |
+| `/tasks/complete/{task_id}` | POST (Bearer) | `?timezone` → `{date, count: 1}`, the day it was logged under (the task is marked done, and deleted for good after 5 minutes) | Today, Goal |
 | `/tasks/undoComplete/{tid}` | PUT (Bearer) | → `Task`, not done or deleted any more (its log, if any, is removed) | Today, Goal |
 | `/tasks/delete/{tid}` | DELETE (Bearer) | → `true` | Today, Goal |
 | `/inbox/getAll` | GET (Bearer) | → `[MessagePublic]` = `[{id, gid, title, description, deadline, created_at, read}]` | Inbox |
@@ -272,7 +278,7 @@ lists still return those tasks until the backend purges them, 5 minutes later. T
 
 `UserAuth` = `{username, created_at, updated_at, access_token, refresh_token, token_type}`. Access tokens last
 1 hour, refresh tokens 30 days.
-`GET /users/get` with the refresh token as Bearer → `UserAuth` with new tokens.
+`POST /users/get` with the refresh token as Bearer → `UserAuth` with new tokens.
 
 ## Errors
 
@@ -285,12 +291,16 @@ The backend sends `{"error": {"code", "message", "details"}}`; FastAPI's own err
 | `unauthorized` (401) | sign in | That password isn't right… |
 | `unauthorized` (401) | anywhere else | Your session expired. Sign in again. (signs out) |
 | `username_taken`, `unique_violation` (409) | sign up / rename | That username is taken… |
+| `validation_error` (422) with `details[]` | any | "Field: reason." from the first bad field |
+| `goal_limit_reached` | any | You already have the most active goals allowed… |
 | `value_missing` (400) | any | Something required is missing… |
 | FastAPI 422 `detail[]` | any | "Field: reason." from the first bad field |
 | `*_create_failed`, `*_delete_failed` (500) | any | Couldn't be saved/deleted. Try again… |
 | `database_unavailable` (503) | any | Dacite can't reach its database… |
 | 404/405 without a code | any | Feature isn't on the server yet… |
 | No connection / timeout | any | You're offline / Can't reach the server… |
+
+Contributions, goals and today's tasks ignore a request cancelled because the user left the screen.
 
 New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages`.
 
@@ -299,6 +309,5 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 ## Not done yet
 - Inbox errors, search and goal filter.
 - Queue screen, saving an edited task, the edit goal screen.
-- Renewing the access token when it expires while the app is open.
 - Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
 - MCP Connections screen; notifications are allowed but nothing is scheduled yet.

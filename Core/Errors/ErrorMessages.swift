@@ -55,6 +55,9 @@ enum ErrorMessages {
             "The goal couldn't be saved. Try again in a moment."
         case (.goalDeleteFailed, _):
             "The goal couldn't be deleted. Try again in a moment."
+        case (.goalLimitReached, _):
+            // No number here: the limit is GoalStore's, and Core doesn't reach into a feature.
+            "You already have the most active goals allowed. Finish one, or add this one to the queue."
         case (.databaseUnavailable, _):
             "Dacite can't reach its database right now. Try again shortly."
         default:

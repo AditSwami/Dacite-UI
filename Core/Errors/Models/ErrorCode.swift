@@ -21,6 +21,7 @@ enum ErrorCode: String {
     case userCreateFailed = "user_create_failed"  // 500
     case goalCreateFailed = "goal_create_failed"  // 500
     case goalDeleteFailed = "goal_delete_failed"  // 500
+    case goalLimitReached = "goal_limit_reached"  // no free slot for another active goal
     case databaseUnavailable = "database_unavailable" // 503
 
     /// A code this app doesn't know yet (or none at all).
