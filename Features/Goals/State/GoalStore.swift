@@ -2,8 +2,8 @@
 //  GoalStore.swift
 //  Dacite-UI
 //
-//  The user's goals as the backend sent them, plus what's worked out from their tasks:
-//  done/total, pace and the short name used on chips.
+//  The user's goals as the backend sent them, their completed counts, and what's worked out
+//  from them: pace and the short name used on chips.
 //
 
 import Foundation
@@ -17,8 +17,6 @@ final class GoalStore {
     private(set) var goals: [Goal] = []
     /// True once the goals have been fetched, so an empty list isn't counted as none too early.
     private(set) var hasLoaded = false
-    /// Task counts per goal. Goals missing here count as 0/0.
-    private(set) var taskCounts: [Goal.ID: TaskCounts] = [:]
 
     private(set) var errorMessage: String?
     private(set) var isSaving = false
@@ -50,7 +48,6 @@ final class GoalStore {
     func reset() {
         goals = []
         hasLoaded = false
-        taskCounts = [:]
         errorMessage = nil
         isSaving = false
         saveError = nil
@@ -119,13 +116,10 @@ final class GoalStore {
 
     // MARK: - Per goal
 
-    func done(_ goal: Goal) -> Int { taskCounts[goal.id]?.done ?? 0 }
-
-    func total(_ goal: Goal) -> Int { taskCounts[goal.id]?.total ?? 0 }
-
-    func progress(_ goal: Goal) -> Double {
-        let total = total(goal)
-        return total == 0 ? 0 : Double(done(goal)) / Double(total)
+    /// Changes a goal's completed count as tasks are ticked and unticked. Stays nil if the server never sent one.
+    func addCompleted(_ count: Int, to goalID: Goal.ID) {
+        guard let index = goals.firstIndex(where: { $0.id == goalID }) else { return }
+        goals[index].completedTasks = goals[index].completedTasks.map { $0 + count }
     }
 
     func isOnPace(_ goal: Goal) -> Bool {

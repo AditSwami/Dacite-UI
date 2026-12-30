@@ -4,8 +4,8 @@
 //
 //  Runs the steps that span several features: sign in or up, then load the user's goals,
 //  tasks, contributions, inbox and profile photo together; load them again on a refresh; sign out and clear them all;
-//  complete or undo a task and update the contributions; accept suggestions as tasks;
-//  count what clashes with a suggestion. Each store still only changes its own state; this class only calls their methods.
+//  complete or undo a task and update the contributions and its goal's count; put each goal's done/total together;
+//  accept suggestions as tasks; count what clashes with a suggestion. Each store still only changes its own state; this class only calls their methods.
 //
 
 import Foundation
@@ -78,9 +78,10 @@ final class SessionCoordinator {
         await tasks.loadTasks(for: activeGoals)   // needs the goals first
     }
 
-    /// Loads tasks only for active goals that have none yet: one just created, or whose fetch failed.
+    /// Loads tasks only for goals that have none yet: one just created, or whose fetch failed.
+    /// Every goal, not only active ones, since Today shows a count for each.
     func loadMissingTasks() async {
-        await tasks.loadTasks(for: activeGoals.filter { tasks.goalTasks[$0.id] == nil })
+        await tasks.loadTasks(for: goals.goals.filter { tasks.goalTasks[$0.id] == nil })
     }
 
     private var activeGoals: [Goal] { goals.goals.filter { $0.status == .active } }
@@ -93,17 +94,33 @@ final class SessionCoordinator {
 
     // MARK: - Tasks
 
+    /// The goal's done/total; nil until both its completed count and its tasks are known, so it's never half right.
+    func taskCounts(for goal: Goal) -> TaskCounts? {
+        guard let done = goal.completedTasks, let open = tasks.openCount(for: goal) else { return nil }
+        return TaskCounts(done: done, open: open)
+    }
+
     /// Completes the task and counts it in the contributions once the server has logged it.
     /// A task that was just completed or deleted is put back instead.
     func toggleTask(_ task: GoalTask) async {
         guard !tasks.isDone(task), !tasks.isDeleted(task) else { return await undoTask(task) }
-        guard let log = await tasks.complete(task) else { return }   // TaskStore already shows why it failed
+        // Counted with the tick, not the reply, so the goal's total never dips while the server answers.
+        goals.addCompleted(1, to: task.gid)
+        guard let log = await tasks.complete(task) else {   // TaskStore already shows why it failed
+            goals.addCompleted(-1, to: task.gid)
+            return
+        }
         contributions.addLog(log, for: task.gid)
     }
 
-    /// Puts back a task that was just completed or deleted, and takes a completed one back out of the contributions.
+    /// Puts back a task that was just completed or deleted, and takes a completed one back out of the counts.
     func undoTask(_ task: GoalTask) async {
-        guard let log = await tasks.undo(task) else { return }
+        let wasDone = tasks.isDone(task)   // undoing a deletion leaves the goal's count alone
+        if wasDone { goals.addCompleted(-1, to: task.gid) }
+        guard let log = await tasks.undo(task) else {
+            if wasDone { goals.addCompleted(1, to: task.gid) }
+            return
+        }
         contributions.addLog(ContributionDay(date: log.date, count: -log.count), for: task.gid)
     }
 

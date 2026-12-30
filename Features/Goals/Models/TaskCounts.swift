@@ -2,10 +2,13 @@
 //  TaskCounts.swift
 //  Dacite-UI
 //
-//  Tasks done and in total for one goal. Worked out by GoalStore, not sent by the backend.
+//  Tasks done and still open for one goal. Put together by SessionCoordinator: done from the goal, open from its tasks.
 //
 
 struct TaskCounts: Hashable {
-    var done = 0
-    var total = 0
+    let done: Int
+    let open: Int
+
+    var total: Int { done + open }
+    var progress: Double { total == 0 ? 0 : Double(done) / Double(total) }
 }
