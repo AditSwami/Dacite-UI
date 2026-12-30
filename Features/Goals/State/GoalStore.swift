@@ -39,6 +39,17 @@ final class GoalStore {
         }
     }
 
+    // MARK: - Sign out
+
+    /// Forgets everything, so the next user starts empty.
+    func reset() {
+        goals = []
+        taskCounts = [:]
+        errorMessage = nil
+        isSaving = false
+        saveError = nil
+    }
+
     // MARK: - Adding
 
     /// Every active goal slot is taken. Queued and closed goals don't count.

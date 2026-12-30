@@ -17,23 +17,9 @@ struct GoalView: View {
 
     var body: some View {
         List {
-            // In the page, not the navigation bar: the bar cuts long goal titles off after one line.
             Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(goal.title)
-                        .font(.largeTitle.bold())
-                        .foregroundStyle(Theme.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(DueDateText.string(for: goal.deadline))
-                        .font(.headline)
-                        .foregroundStyle(Theme.textSecondary)
-                    if !goal.description.isEmpty {
-                        Text(goal.description)
-                            .foregroundStyle(Theme.textSecondary)
-                            .padding(.top, 8)
-                    }
-                }
-                .listRowInsets(EdgeInsets())
+                PageHeader(title: goal.title, deadline: goal.deadline, description: goal.description)
+                    .listRowInsets(EdgeInsets())
                 GoalProgressLine(goalID: goal.id)
                     // The list rounds the section's bottom corners; this keeps the line's ends clear of them.
                     .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 20, trailing: 0))

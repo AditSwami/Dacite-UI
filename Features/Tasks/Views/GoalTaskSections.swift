@@ -26,8 +26,11 @@ struct GoalTaskSections: View {
                     ForEach(group.tasks) { task in
                         GoalTaskRow(task: task)
                             .swipeActions {
-                                Button("Delete", systemImage: "trash", role: .destructive) { Task { await store.delete(task) } }
-                                    .tint(Theme.bad)
+                                // Not a destructive role: iOS would animate the row away, but it stays as deleted.
+                                if store.canRemove(task) {
+                                    Button("Delete", systemImage: "trash") { Task { await store.delete(task) } }
+                                        .tint(Theme.bad)
+                                }
                             }
                             .listRowBackground(SwipeRowBackground(isFirst: task.id == group.tasks.first?.id,
                                                                   isLast: task.id == group.tasks.last?.id))

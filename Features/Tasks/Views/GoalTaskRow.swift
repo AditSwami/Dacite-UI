@@ -2,7 +2,7 @@
 //  GoalTaskRow.swift
 //  Dacite-UI
 //
-//  One task, on a goal's page and in Today's Focus, in the same style as GoalRow: a checkbox that completes it,
+//  One task, on a goal's page and in Today's Focus, in the same style as GoalRow: a checkbox that completes it (a trash can once deleted),
 //  then a link that opens it, showing its title and due date. Given a goal's name, both are shown as tiles.
 //
 
@@ -17,12 +17,13 @@ struct GoalTaskRow: View {
 
     var body: some View {
         let isDone = store.isDone(task)
+        let isDeleted = store.isDeleted(task)
         let isOverdue = store.isOverdue(task)
         HStack(spacing: 12) {
             Button {
                 Task { await session.toggleTask(task) }
             } label: {
-                Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+                Image(systemName: isDeleted ? "trash.circle" : (isDone ? "checkmark.circle.fill" : "circle"))
                     .font(.title3)
                     .symbolRenderingMode(.palette)   // white tick on an accent circle
                     .foregroundStyle(isDone ? Theme.onAccent : (isOverdue ? Theme.bad : Theme.textTertiary),
@@ -31,11 +32,11 @@ struct GoalTaskRow: View {
                     .contentShape(.rect.inset(by: -10))   // easier to hit than the circle alone
             }
             .buttonStyle(.borderless)   // keeps its own tap inside a row with a NavigationLink
-            .accessibilityLabel(isDone ? "Mark not done: \(task.title)" : "Mark done: \(task.title)")
+            .accessibilityLabel(isDeleted ? "Restore: \(task.title)" : isDone ? "Mark not done: \(task.title)" : "Mark done: \(task.title)")
 
             NavigationLink(value: task) {
                 VStack(alignment: .leading, spacing: 4) {
-                    TaskTitle(title: task.title, isDone: isDone)
+                    TaskTitle(title: task.title, isDone: isDone || isDeleted)
                         .font(.headline)
                     let dueDate = DueDateText.string(for: task.deadline)
                     let dueTint = isOverdue ? Theme.badText : Theme.textSecondary
@@ -55,6 +56,7 @@ struct GoalTaskRow: View {
             }
         }
         .animation(.snappy, value: isDone)
+        .animation(.snappy, value: isDeleted)
         .listRowInsets(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
     }
 }

@@ -209,7 +209,7 @@ const N=[
 ['InboxRow','InboxRow','view','inbox','Inbox','Features/Inbox/Views/InboxRow.swift',48,'One suggestion: title, one-line description, InfoTiles for due date and goal, red clash tile when needed.'],
 ['InfoTile','InfoTile','view','inbox','Inbox','Features/Inbox/Views/InfoTile.swift',30,'A small tinted capsule with an icon and one short fact.'],
 ['InboxFullRow','InboxFullRow','view','inbox','Inbox','Features/Inbox/Views/InboxFullRow.swift',42,'The "Inbox is full" shortcut shown on Today. Moved into the Inbox feature. Sets AppRouter.tab = .inbox.'],
-['ReviewView','ReviewView','view','contributions','Contributions','Features/Contributions/Views/ReviewView.swift',39,'The Review tab: large "Review" title with ContributionStore.reviewPeriod as its subtitle (e.g. December 20 – 26), then a swipeable graph of tasks completed each day of that week (WeekPager, WeekGraph).'],
+['ReviewView','ReviewView','view','contributions','Contributions','Features/Contributions/Views/ReviewView.swift',39,'The Review tab: small centred "Review" title with ContributionStore.reviewPeriod as its subtitle (e.g. December 20 – 26), then one swipeable page per week (ReviewPager, WeekReviewPage).'],
 
 ['UserStore','UserStore','state','user','User','Features/User/State/UserStore.swift',124,'Who is signed in. Holds user, isAuthenticating, isSaving, authError, saveError and now stats (zeros until a TODO(Adit) fills them). submit() signs in or up, rename() is optimistic, any 401 signs out. The sign-in branch of submit() currently ends in an unfinished "try await" line, so it doesn\'t compile.','bad'],
 ['AuthForm','AuthForm','state','user','User','Features/User/State/AuthForm.swift',57,'What\'s typed on the sign-in page and its rules: canSubmit and validationHint.'],

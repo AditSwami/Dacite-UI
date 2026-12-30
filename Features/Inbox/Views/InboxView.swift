@@ -4,14 +4,17 @@
 //
 //  Suggested tasks, at most InboxStore.capacity at a time. Native List selection, like Mail:
 //  Select shows a checkbox on each message, Select All picks them all, and the bottom bar
-//  acts on the selection. A search bar and goal tabs narrow the list.
-//  Display only: InboxStore decides what's shown and what happens.
+//  acts on the selection. Holding a row starts selecting with it; swiping marks it read or unread, or deletes it.
+//  Rows run edge to edge with thin dividers. A search bar and goal tabs narrow the list.
+//  Display only: InboxStore decides what's shown and what happens; SessionCoordinator accepts and counts the clashes.
 //
 
 import SwiftUI
 
 struct InboxView: View {
     @Environment(InboxStore.self) private var inbox
+    @Environment(GoalStore.self) private var goals
+    @Environment(SessionCoordinator.self) private var session
     // Selection is UI state: which rows are checked right now.
     @State private var selection = Set<InboxItem.ID>()
     @State private var editMode: EditMode = .inactive
@@ -27,16 +30,40 @@ struct InboxView: View {
                     ForEach(inbox.shown) { item in
                         // Value-based link: in Select mode the row is selected instead of opened.
                         NavigationLink(value: item) {
-                            InboxRow(item: item, clashes: inbox.clashCount(for: item))
+                            InboxRow(item: item, goalName: goals.shortName(for: item.gid),
+                                     clashes: session.clashCount(for: item))
+                        }
+                        .navigationLinkIndicatorVisibility(.hidden)   // the row has its own chevron, next to the date
+                        // Holding works on the row's blank parts and margins too, not just on its text.
+                        .contentShape(.rect.inset(by: -20))
+                        // Simultaneous, so a normal tap still opens the row.
+                        .simultaneousGesture(LongPressGesture().onEnded { _ in startSelecting(with: item) },
+                                             isEnabled: !isSelecting)
+                        .swipeActions(edge: .leading) {
+                            if item.isUnread {
+                                Button("Read", systemImage: "envelope.open") { Task { await inbox.markRead(item) } }
+                                    .tint(Theme.accent)
+                            } else {
+                                Button("Unread", systemImage: "envelope.badge") { Task { await inbox.markUnread(item) } }
+                                    .tint(Theme.accent)
+                            }
+                        }
+                        // No full swipe: deleting can't be undone. Not a destructive role: iOS would animate the row
+                        // away before the server confirms.
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button("Delete", systemImage: "trash") { Task { _ = await inbox.dismiss(item) } }
+                                .tint(Theme.bad)
                         }
                     }
                 } header: {
-                    GoalTabs(goals: inbox.goalNames, selection: $inbox.goalFilter)
-                } 
-                .daciteRows()
+                    GoalTabs(selection: $inbox.goalFilter)
+                }
+                .listRowBackground(Theme.background)   // like Mail: rows sit on the page, not in a card
             }
+            .listStyle(.plain)
             .environment(\.editMode, $editMode)
             .daciteListStyle()
+            .refreshable { await session.reloadInbox() }
             .overlay {
                 if inbox.isEmpty {
                     ContentUnavailableView("Inbox Zero", systemImage: "tray",
@@ -51,7 +78,7 @@ struct InboxView: View {
             .toolbar { toolbar }
             .toolbar(isSelecting ? .visible : .hidden, for: .bottomBar)
             .toolbar(isSelecting ? .hidden : .visible, for: .tabBar)   // like Mail: actions replace the tab bar
-            .navigationDestination(for: InboxItem.self) { PlaceholderScreen(title: $0.title, systemImage: "tray") }
+            .navigationDestination(for: InboxItem.self) { InboxItemView(item: $0) }
             .animation(.snappy, value: inbox.shown)
             .sensoryFeedback(.selection, trigger: selection)
         }
@@ -70,7 +97,7 @@ struct InboxView: View {
                 }
             }
             ToolbarItem(placement: .bottomBar) {
-                Button("Dismiss", role: .destructive) { act(inbox.dismiss) }
+                Button("Dismiss", role: .destructive) { Task { await act(inbox.dismiss) } }
                     .disabled(selection.isEmpty)
             }
             ToolbarSpacer(placement: .bottomBar)
@@ -81,7 +108,7 @@ struct InboxView: View {
             }
             ToolbarSpacer(placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
-                Button("Accept") { act(inbox.accept) }
+                Button("Accept") { Task { await act(session.acceptSuggestions) } }
                     .fontWeight(.semibold)
                     .disabled(selection.isEmpty)
             }
@@ -93,8 +120,14 @@ struct InboxView: View {
         if !on { selection.removeAll() }
     }
 
-    private func act(_ action: (Set<InboxItem.ID>) -> Void) {
-        withAnimation { action(selection) }
+    /// Press and hold: turns on Select mode with that row already checked.
+    private func startSelecting(with item: InboxItem) {
+        setSelecting(true)
+        selection = [item.id]
+    }
+
+    private func act(_ action: (Set<InboxItem.ID>) async -> Void) async {
+        await action(selection)
         selection.removeAll()
         if inbox.isEmpty { setSelecting(false) }
     }

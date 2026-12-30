@@ -3,9 +3,9 @@
 //  Dacite-UI
 //
 //  Runs the steps that span several features: sign in or up, then load the user's goals,
-//  tasks and contributions together; load them again on a refresh; sign out and clear them all;
-//  complete or undo a task and update the contributions. Each store still only
-//  changes its own state; this class only calls their methods.
+//  tasks, contributions and inbox together; load them again on a refresh; sign out and clear them all;
+//  complete or undo a task and update the contributions; accept suggestions as tasks;
+//  count what clashes with a suggestion. Each store still only changes its own state; this class only calls their methods.
 //
 
 import Foundation
@@ -17,12 +17,17 @@ final class SessionCoordinator {
     private let goals: GoalStore
     private let tasks: TaskStore
     private let contributions: ContributionStore
+    private let inbox: InboxStore
 
-    init(users: UserStore, goals: GoalStore, tasks: TaskStore, contributions: ContributionStore) {
+    init(users: UserStore, goals: GoalStore, tasks: TaskStore, contributions: ContributionStore,
+         inbox: InboxStore) {
         self.users = users
         self.goals = goals
         self.tasks = tasks
         self.contributions = contributions
+        self.inbox = inbox
+        // Weak: `users` is held here, so a strong capture would keep both alive for good.
+        users.onSignOut = { [weak self] in self?.clearAll() }
     }
 
     // MARK: - Sign in / sign up
@@ -37,14 +42,22 @@ final class SessionCoordinator {
     func submit(_ form: AuthForm) async {
         await users.submit(form)
         guard users.user != nil else { return }   // UserStore already shows why it failed
+        clearAll()   // an answer to the previous user's request may have arrived after they signed out
         await loadAll()
     }
 
-    /// Loads goals, tasks and contributions side by side.
+    /// Loads contributions, goals, today's tasks, the inbox and every goal's tasks, one after another.
     func loadAll() async {
         await contributions.load()
         await goals.getAll()
         await tasks.loadTodaysTasks()
+        await reloadInbox()
+    }
+
+    /// Loads the inbox again, then every goal's tasks, which `clashCount(for:)` compares it with.
+    func reloadInbox() async {
+        await inbox.load()
+        await tasks.loadTasks(for: goals.goals)
     }
 
     /// Loads one goal's tasks and progress line again.
@@ -56,9 +69,9 @@ final class SessionCoordinator {
     // MARK: - Tasks
 
     /// Completes the task and counts it in the contributions once the server has logged it.
-    /// A task that was just completed is put back instead.
+    /// A task that was just completed or deleted is put back instead.
     func toggleTask(_ task: GoalTask) async {
-        guard !tasks.isDone(task) else { return await undoTask(task) }
+        guard !tasks.isDone(task), !tasks.isDeleted(task) else { return await undoTask(task) }
         guard let log = await tasks.complete(task) else { return }   // TaskStore already shows why it failed
         contributions.addLog(log, for: task.gid)
     }
@@ -69,13 +82,38 @@ final class SessionCoordinator {
         contributions.addLog(ContributionDay(date: log.date, count: -log.count), for: task.gid)
     }
 
+    // MARK: - Inbox
+
+    /// How many other things are due the same day as the suggestion: unfinished tasks from every goal, plus other
+    /// visible suggestions. Tasks aren't counted until every goal's have loaded.
+    func clashCount(for item: InboxItem) -> Int {
+        let planned = tasks.tasks(dueOn: item.deadline, for: goals.goals) ?? []
+        return planned.count { !tasks.isDone($0) } + inbox.clashCount(for: item)
+    }
+
+    /// Accepts the suggestions and shows the tasks they became.
+    func acceptSuggestions(_ ids: Set<InboxItem.ID>) async {
+        for task in await inbox.accept(ids) { tasks.add(task) }
+    }
+
+    /// Accepts one suggestion with what was changed on its page, and shows its task. False if it's still in the inbox.
+    func acceptSuggestion(_ item: InboxItem, with form: TaskForm) async -> Bool {
+        guard let task = await inbox.accept(item, with: form) else { return false }
+        tasks.add(task)
+        return true
+    }
+
     // MARK: - Sign out
 
     func signOut(reason: String? = nil) {
-        users.signOut(reason: reason)
-        // TODO(Adit): clear the other stores so the next user doesn't see this one's data:
-        // each store needs a `reset()` (goals, tasks, contributions, and the preferences photo).
-        // UserStore also signs itself out on a 401 (renaming, changing the password) without
-        // coming through here; route those through this method so everything gets cleared.
+        users.signOut(reason: reason)   // `onSignOut` clears the other stores
+    }
+
+    /// Empties every store that holds the user's data. UserPreferencesStore drops its own when the user changes.
+    private func clearAll() {
+        goals.reset()
+        tasks.reset()
+        contributions.reset()
+        inbox.reset()
     }
 }

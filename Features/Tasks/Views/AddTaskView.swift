@@ -22,22 +22,7 @@ struct AddTaskView: View {
 
     var body: some View {
         Form {
-            Section {
-                TextField("What needs to get done?", text: $form.title)
-                    .accessibilityLabel("Title")
-            } header: {
-                SectionHeader(title: "Title")
-            }
-            .daciteRows()
-
-            Section {
-                TextField("Any details worth remembering?", text: $form.description, axis: .vertical)
-                    .lineLimit(4...8)
-                    .accessibilityLabel("Description")
-            } header: {
-                SectionHeader(title: "Description")
-            }
-            .daciteRows()
+            TaskFormFields(form: form)
 
             Section {
                 DatePicker("Due date", selection: $form.deadline, displayedComponents: .date)

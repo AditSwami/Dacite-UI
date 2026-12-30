@@ -4,7 +4,7 @@
 //
 //  Builds the heat map: one column per week (Sunday on top, like GitHub), for all goals or one goal.
 //  Holds the days the server sent; shades, "today" and "future" are worked out here, not stored on a day.
-//  Also holds the Review tab's week graph: the same daily counts, one week at a time.
+//  Also loads the Review tab's weeks; `ContributionStore+Review` works out what they show.
 //
 
 import Foundation
@@ -18,8 +18,6 @@ final class ContributionStore {
     static let reviewWeeksShown = 52
     /// How many days a goal's progress line covers, counting today.
     static let goalDaysShown = 60
-    /// Review's graph is at least this many tasks tall, so a one-task day doesn't fill it.
-    static let reviewMinimumScale = 5
     /// Every week Review can show, oldest first: 0 is this week, -1 the one before.
     /// Ends at 0, so a future week can never be reached.
     static let reviewWeeks = Array((1 - reviewWeeksShown)...0)
@@ -35,14 +33,22 @@ final class ContributionStore {
     private(set) var goalDays: [Goal.ID: [ContributionDay]] = [:]
 
     /// The week Review is showing, one of `reviewWeeks`.
-    var reviewWeek = 0
-    /// Days for each week Review has fetched, across all goals. A week that isn't here hasn't loaded.
-    private(set) var reviewDays: [Int: [ContributionDay]] = [:]
-    /// Ready to show when Review's last fetch failed.
+    var reviewWeek = 0 {
+        didSet { if reviewWeek != oldValue { reviewDay = nil } }
+    }
+    /// Start of the day picked on Review's graph; nil shows the whole week.
+    private(set) var reviewDay: Date?
+    /// What the server sent for each week Review has fetched. A week that isn't here hasn't loaded.
+    private(set) var reviews: [Int: ReviewLog] = [:]
+    /// Ready to show when the shown week couldn't be fetched.
     private(set) var reviewErrorMessage: String?
 
+    /// Goes up at each reset, so a reply to the last account's request is recognised and dropped.
+    private var reviewGeneration = 0
+
     private let repo: ContributionRepository
-    private let calendar: Calendar = {
+    /// Weeks start on Sunday, here and in `ContributionStore+Review`.
+    let calendar: Calendar = {
         var calendar = Calendar.current
         calendar.firstWeekday = 1   // Sunday
         return calendar
@@ -81,13 +87,24 @@ final class ContributionStore {
         }
     }
 
+    // MARK: - Sign out
+
+    /// Forgets everything, so the next user starts empty.
+    func reset() {
+        goalFilter = nil
+        days = []
+        errorMessage = nil
+        goalDays = [:]
+        resetReview()
+    }
+
     // MARK: - Adding
 
-    /// Adds newly completed tasks to every loaded set of days: the heat map, the goal's line and Review.
+    /// Adds newly completed tasks to the loaded days: the heat map and the goal's line.
+    /// Review isn't changed here: it's fetched again whenever it's shown.
     func addLog(_ log: ContributionDay, for goalID: Goal.ID) {
         days = Self.adding(log, to: days)
         goalDays[goalID] = goalDays[goalID].map { Self.adding(log, to: $0) }
-        reviewDays = reviewDays.mapValues { Self.adding(log, to: $0) }
     }
 
     /// The days with the log's count added to its date; unchanged if they don't cover that date.
@@ -130,33 +147,64 @@ final class ContributionStore {
     /// First and last day of the week Review is showing, shown under its title.
     var reviewPeriod: ClosedRange<Date> { reviewPeriod(of: reviewWeek) }
 
-    /// First and last day of one of `reviewWeeks`.
+    /// First and last day, Sunday to Saturday, of one of `reviewWeeks`.
     func reviewPeriod(of week: Int) -> ClosedRange<Date> {
-        // TODO(Adit): decide which week the review covers (this Sun–Sat week, the last full week,
-        // or the last 7 days) and return its first and last day. Placeholder: Sun–Sat weeks.
         let thisWeek = calendar.dateInterval(of: .weekOfYear, for: .now)?.start ?? .now
         let firstDay = calendar.date(byAdding: .day, value: 7 * week, to: thisWeek) ?? thisWeek
         let lastDay = calendar.date(byAdding: .day, value: 6, to: firstDay) ?? firstDay
         return firstDay...lastDay
     }
 
-    /// Tasks completed in one of `reviewWeeks`; nil until it has loaded.
-    func reviewTotal(of week: Int) -> Int? { reviewDays[week]?.map(\.count).reduce(0, +) }
+    /// Picks a day of the shown week. The same day again, or nil, goes back to the week; a future day does nothing.
+    func selectReviewDay(_ date: Date?) {
+        guard let date else {
+            reviewDay = nil
+            return
+        }
+        let day = calendar.startOfDay(for: date)
+        guard day <= calendar.startOfDay(for: .now) else { return }
+        reviewDay = reviewDay == day ? nil : day
+    }
 
-    /// Tasks completed on the busiest day of one of `reviewWeeks`; 0 when there are none or it hasn't loaded.
-    func reviewPeak(of week: Int) -> Int { reviewDays[week]?.map(\.count).max() ?? 0 }
+    /// Forgets the fetched weeks and goes back to this week, so the next account never sees this one's.
+    func resetReview() {
+        reviewGeneration += 1
+        reviewWeek = 0
+        reviewDay = nil
+        reviews = [:]
+        reviewErrorMessage = nil
+    }
 
-    /// Fetches the week Review is showing.
+    /// Fetches the week Review is showing, then the week before if it isn't loaded, so swiping back is instant.
     func loadReviewWeek() async {
         let week = reviewWeek
-        let period = reviewPeriod(of: week)
+        let generation = reviewGeneration
+        // A new week may have started since the day was picked.
+        if let day = reviewDay, !reviewPeriod.contains(day) { reviewDay = nil }
+        reviewErrorMessage = nil   // a retry, or another week than the one that failed
         do {
-            reviewDays[week] = try await repo.all(from: period.lowerBound, to: period.upperBound).heatmap
-            reviewErrorMessage = nil
+            try await fetchReview(of: week)
         } catch {
-            // TODO(Adit): set `reviewErrorMessage` with ErrorMessages.text(for:in:), sign out on a 401, and
-            // ignore the cancellation thrown when the user swipes on before a week has loaded.
-            // Until then a failed week just shows no bars.
+            // Cancelled means the user swiped on or left. A retry can also outlive the week it was for.
+            if !Task.isCancelled, week == reviewWeek, generation == reviewGeneration {
+                reviewErrorMessage = ErrorMessages.text(for: error, in: .general)
+            }
+            return
         }
+        let before = week - 1
+        guard generation == reviewGeneration,
+              Self.reviewWeeks.contains(before), weekReview(of: before) == nil else { return }
+        try? await fetchReview(of: before)   // a failure stays silent: it's fetched again once shown
+    }
+
+    /// Fetches one of `reviewWeeks`, along with the counts for the week before it.
+    private func fetchReview(of week: Int) async throws {
+        let start = reviewPeriod(of: week).lowerBound
+        guard let end = calendar.date(byAdding: .day, value: 7, to: start),
+              let previousStart = calendar.date(byAdding: .day, value: -7, to: start) else { return }
+        let generation = reviewGeneration
+        let log = try await repo.review(from: start, to: end, comparedFrom: previousStart)
+        guard generation == reviewGeneration else { return }
+        reviews[week] = log
     }
 }

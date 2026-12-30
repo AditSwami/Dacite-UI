@@ -8,17 +8,13 @@
 import SwiftUI
 
 struct GoalTabs: View {
-    let goals: [String]
-    @Binding var selection: String?
-
-    /// List section headers sit inset from the card edge by this much; pulling back aligns the tabs.
-    private let cardInset: CGFloat = 16
+    @Environment(GoalStore.self) private var goals
+    @Binding var selection: Goal.ID?
 
     var body: some View {
-        FilterChips(options: [.init(id: nil, title: "All")] + goals.map { .init(id: $0, title: $0) },
+        FilterChips(options: [.init(id: nil, title: "All")] + goals.goals.map { .init(id: $0.id, title: goals.shortName($0)) },
                     selection: $selection)
             .textCase(nil)
-            .padding(.leading, -cardInset)
             .padding(.bottom, 8)
     }
 }
