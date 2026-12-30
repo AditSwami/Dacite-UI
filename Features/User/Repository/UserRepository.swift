@@ -33,4 +33,21 @@ struct UserRepository {
     func update(password: String) async throws -> User {
         try await client.send("users/update", method: .put, body: UserUpdate(password: password))
     }
+
+    /// GET users/photo. Nil when there is none.
+    func photo() async throws -> Data? {
+        let reply: ProfilePhoto = try await client.send("users/photo")
+        return reply.photo
+    }
+
+    /// PUT users/photo. Takes a JPEG and returns what the server saved.
+    func update(photo: Data) async throws -> Data? {
+        let reply: ProfilePhoto = try await client.send("users/photo", method: .put, body: ProfilePhoto(photo: photo))
+        return reply.photo
+    }
+
+    /// DELETE users/photo. Succeeds when there was none too.
+    func deletePhoto() async throws {
+        let _: Bool = try await client.send("users/photo", method: .delete)
+    }
 }

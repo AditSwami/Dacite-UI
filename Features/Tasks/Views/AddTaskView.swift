@@ -22,7 +22,7 @@ struct AddTaskView: View {
 
     var body: some View {
         Form {
-            TaskFormFields(form: form)
+            TaskFormFields(form: form, autofocus: true)
 
             Section {
                 DatePicker("Due date", selection: $form.deadline, displayedComponents: .date)

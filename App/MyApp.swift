@@ -14,7 +14,7 @@ import SwiftUI
     @State private var contributionStore: ContributionStore
     @State private var goalStore: GoalStore
     @State private var taskStore: TaskStore
-    @State private var preferencesStore = UserPreferencesStore()
+    @State private var preferencesStore: UserPreferencesStore
     @State private var inboxStore: InboxStore
     @State private var session: SessionCoordinator
 
@@ -22,7 +22,9 @@ import SwiftUI
     init() {
         let tokens = TokenStore()
         let client = APIClient(baseURL: Config.apiBaseURL, tokens: tokens)
-        let users = UserStore(repo: UserRepository(client: client), session: tokens)
+        let userRepo = UserRepository(client: client)
+        let users = UserStore(repo: userRepo, session: tokens)
+        let preferences = UserPreferencesStore(repo: userRepo)
         let contributions = ContributionStore(repo: ContributionRepository(client: client))
         let goals = GoalStore(repo: GoalRepository(client: client))
         let tasks = TaskStore(repo: TaskRepository(client: client))
@@ -32,10 +34,11 @@ import SwiftUI
         _goalStore = State(initialValue: goals)
         _taskStore = State(initialValue: tasks)
         _inboxStore = State(initialValue: inbox)
+        _preferencesStore = State(initialValue: preferences)
         // Sign-in and sign-out touch several features, so they go through one coordinator.
         _session = State(initialValue: SessionCoordinator(users: users, goals: goals,
                                                           tasks: tasks, contributions: contributions,
-                                                          inbox: inbox))
+                                                          inbox: inbox, preferences: preferences))
     }
 
     var body: some Scene {

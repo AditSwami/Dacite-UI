@@ -14,8 +14,8 @@ struct UserHeader: View {
     var body: some View {
         VStack(spacing: 12) {
             UserPhoto(photo: profile.photo,
-                          onPick: profile.setPhoto,
-                          onRemove: profile.removePhoto)
+                      onPick: { data in Task { await profile.setPhoto(data) } },
+                      onRemove: { Task { await profile.removePhoto() } })
             VStack(spacing: 4) {
                 Text(user.username)
                     .font(.title2.bold())

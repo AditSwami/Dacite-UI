@@ -3,7 +3,7 @@
 //  Dacite-UI
 //
 //  One goal, opened from Today: its title, when it's due, its description, a line of
-//  recent progress and its tasks, with buttons to edit the goal and add a task.
+//  recent progress and its tasks, with buttons to edit the goal and add a task, and a quick add bar.
 //
 
 import SwiftUI
@@ -31,6 +31,12 @@ struct GoalView: View {
             GoalTaskSections(goal: goal)
         }
         .daciteListStyle()
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                UndoBar()
+                QuickAddBar(goal: goal)
+            }
+        }
         .refreshable { await session.reload(goal) }
         .animation(.snappy, value: tasks.taskGroups(for: goal))
         .task(id: goal.id) { await tasks.loadTasks(for: goal) }

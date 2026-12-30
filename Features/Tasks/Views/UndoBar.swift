@@ -2,7 +2,7 @@
 //  UndoBar.swift
 //  Dacite-UI
 //
-//  Floats above the tab bar after a task is completed or deleted, with a button that puts it back.
+//  Floats above the tab bar, and above QuickAddBar where there is one, after a task is completed or deleted, with a button that puts it back.
 //
 
 import SwiftUI

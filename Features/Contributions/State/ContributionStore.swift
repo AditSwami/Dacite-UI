@@ -26,6 +26,8 @@ final class ContributionStore {
     var goalFilter: Goal.ID?
     /// Days from the last fetch, as the server sent them.
     private(set) var days: [ContributionDay] = []
+    /// Every task ever completed, not only in the loaded days; nil until loaded.
+    private(set) var completedTotal: Int?
     /// Ready to show when the last fetch failed.
     private(set) var errorMessage: String?
 
@@ -68,7 +70,9 @@ final class ContributionStore {
     func load() async {
         guard let range = getDateRange(weeks: Self.weeksShown) else { return }
         do {
-            days = try await repo.all(from: range.start, to: range.end).heatmap
+            let map = try await repo.all(from: range.start, to: range.end)
+            days = map.heatmap
+            completedTotal = map.total
             errorMessage = nil
         } catch let error as APIError where error.isCancelled {
             // The user left the screen before the answer came: keep what's there.
@@ -95,6 +99,7 @@ final class ContributionStore {
     func reset() {
         goalFilter = nil
         days = []
+        completedTotal = nil
         errorMessage = nil
         goalDays = [:]
         resetReview()
@@ -102,9 +107,10 @@ final class ContributionStore {
 
     // MARK: - Adding
 
-    /// Adds newly completed tasks to the loaded days: the heat map and the goal's line.
+    /// Adds newly completed tasks to the all-time count and the loaded days: the heat map and the goal's line.
     /// Review isn't changed here: it's fetched again whenever it's shown.
     func addLog(_ log: ContributionDay, for goalID: Goal.ID) {
+        completedTotal = completedTotal.map { $0 + log.count }
         days = Self.adding(log, to: days)
         goalDays[goalID] = goalDays[goalID].map { Self.adding(log, to: $0) }
     }

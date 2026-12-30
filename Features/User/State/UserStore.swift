@@ -20,9 +20,6 @@ final class UserStore {
     private(set) var authError: String?
     /// Ready-to-show text for the profile screen.
     private(set) var saveError: String?
-    /// The signed-in user's totals for the Profile tab.
-    // TODO(Adit): fill in goals completed and tasks completed for this user; zeros until then.
-    private(set) var stats = UserStats()
     /// Called after every sign-out, including the ones this store starts itself when the session has expired.
     @ObservationIgnored var onSignOut: (() -> Void)?
 
