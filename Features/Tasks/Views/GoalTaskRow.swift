@@ -3,7 +3,7 @@
 //  Dacite-UI
 //
 //  One task, on a goal's page and in Today's Focus, in the same style as GoalRow: a checkbox that completes it (a trash can once deleted),
-//  then a link that opens it, showing its title and due date. Given a goal's name, both are shown as tiles.
+//  then a link that opens it, showing its title and due date. Swiping it right completes it too. Given a goal's name, both are shown as tiles.
 //
 
 import SwiftUI
@@ -11,6 +11,8 @@ import SwiftUI
 struct GoalTaskRow: View {
     @Environment(TaskStore.self) private var store
     @Environment(SessionCoordinator.self) private var session
+    /// False in a placeholder's sample rows, which must not offer a swipe.
+    @Environment(\.isEnabled) private var isEnabled
     let task: GoalTask
     /// Shown in a tile next to the due date, which becomes a tile too. Leave it out where the goal is already clear.
     var goalName: String? = nil
@@ -58,5 +60,11 @@ struct GoalTaskRow: View {
         .animation(.snappy, value: isDone)
         .animation(.snappy, value: isDeleted)
         .listRowInsets(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
+        .swipeActions(edge: .leading) {
+            if isEnabled && store.canRemove(task) {
+                Button("Done", systemImage: "checkmark") { Task { await session.toggleTask(task) } }
+                    .tint(Theme.accent)
+            }
+        }
     }
 }

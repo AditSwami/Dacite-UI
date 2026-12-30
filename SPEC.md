@@ -55,7 +55,7 @@ Tasks features. Pulling down reloads contributions, goals and today's tasks. Top
    pace. A goal that is behind pace and has had no task done for 5+ days shows a small red
    "Untouched for N days" warning. On-pace goals never show it.
 5. **Focus** — today's tasks, in the same rows as a goal's page, but with the due date and the goal each is from as two tiles side by side. Checkbox completes a task (haptic); overdue tasks are red.
-   Completing draws a line through the title; swiping a task left deletes it. Either can be undone for 5 minutes, from the
+   Completing draws a line through the title; swiping a task right completes it too, and left deletes it. Either can be undone for 5 minutes, from the
    bar above the tab bar or by tapping the checkbox again; leaving the app ends that time early.
    - **Completing** tells the server at once and counts in the contributions (heat map, goal line; Review fetches again when shown). Undoing calls
      `/tasks/undoComplete/{tid}` and takes it back out; if that fails the task stays done, with the reason shown and
@@ -148,7 +148,7 @@ Until every goal's tasks have loaded, Same day says "Can’t check for other tas
   - **Accept** makes each suggestion a task, which shows up in its goal (and in Focus if due today). It leaves the
     list once the server confirms. ⏳ Failures aren't shown yet.
 - Pressing and holding a message turns on Select mode with that message checked.
-- Swiping a message right marks it as read, or as unread if it was read; swiping left shows **Delete**, which works like
+- Swiping a message right accepts it (a full swipe is enough); the same swipe also shows **Read** / **Unread**. Swiping left shows **Delete**, which works like
   Dismiss. ⏳ Failures aren't shown yet.
 - Tapping a message opens its page (*Suggestion*).
 - The tab badge shows how many suggestions are visible.
