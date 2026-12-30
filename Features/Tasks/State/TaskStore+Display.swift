@@ -74,6 +74,12 @@ extension TaskStore {
         return active.flatMap { goalTasks[$0.id] ?? [] }.count(where: canRemove)
     }
 
+    /// A goal's tasks neither done nor deleted; nil until they have loaded.
+    /// Not `canRemove`: a task being undone is already open again.
+    func openCount(for goal: Goal) -> Int? {
+        goalTasks[goal.id]?.count { !isDone($0) && !isDeleted($0) }
+    }
+
     // MARK: - Per task
 
     /// The task as the lists hold it now, for a page opened with an older copy. That copy, if no list has it.
