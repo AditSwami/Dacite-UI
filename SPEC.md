@@ -100,10 +100,13 @@ Opened by tapping a task in Today's Focus or on a goal's page. Laid out like the
 undo bar puts the task back. If completing fails, the reason shows above the button.
 **Edit** in the toolbar → Edit Task; greyed out once the task is completed or deleted, because the backend refuses the change.
 
-### Edit Task ⏳
+### Edit Task 🧪
 Opened from **Edit** on a task's page, filled in with what the task has now. Looks like Add Task: title, description
 and due date (date only), with **Save** at the bottom.
-⏳ Save doesn't send anything yet: `TaskStore.update(_:with:)` and the field rules in `TaskForm` are stubs.
+Save sends the title, description and due date to `/tasks/update` and closes once the server accepts. The change shows
+in every list and on the task's page, including Focus when the task is moved to today. If it fails, the reason shows
+under the due date.
+⏳ The field rules in `TaskForm` are stubs.
 ⏳ Changing the task's goal isn't possible: `/tasks/update` doesn't accept `gid`.
 
 ### Add Goal 🧪
