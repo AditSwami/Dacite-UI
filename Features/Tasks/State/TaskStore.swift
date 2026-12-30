@@ -111,11 +111,22 @@ final class TaskStore {
 
     /// True if the server saved the changes.
     func update(_ task: GoalTask, with form: TaskForm) async -> Bool {
-        // TODO(Adit): send the title, description and deadline with `repo.update(id:...)`, then pass the task it
-        // answers with to `replace(_:)` so every list and the task's page show it. Set `isSaving` while it runs,
-        // and `saveError` with ErrorMessages.text(for:in:) if it fails.
-        // Placeholder: sends nothing, so Save leaves the screen open.
-        false
+        guard canSave(form) else { return false }
+        isSaving = true
+        defer { isSaving = false }
+        saveError = nil
+        do {
+            // An empty description is sent as is: the backend reads nil as "leave unchanged", so "" clears it.
+            let saved = try await repo.update(id: task.id, title: form.title, description: form.description,
+                                              deadline: form.deadline)
+            replace(saved)
+            // Today's list only holds tasks that were due today, so one moved to today isn't in it yet.
+            if !tasks.contains(where: { $0.id == saved.id }) { tasks.append(saved) }
+            return true
+        } catch {
+            saveError = ErrorMessages.text(for: error, in: .general)
+            return false
+        }
     }
 
     func clearSaveError() { saveError = nil }
