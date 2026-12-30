@@ -3,6 +3,7 @@
 //  Dacite-UI
 //
 //  The one HTTP layer: URLs, headers and JSON. Every failure leaves here as an `APIError`.
+//  A request refused because the access token expired is sent again with a renewed one.
 //
 
 import Foundation
@@ -47,11 +48,34 @@ struct APIClient {
     private func send<T: Decodable>(
         url: URL, method: HTTPMethod, body: (any Encodable)?, auth: AuthToken
     ) async throws -> T {
-        let data = try await perform(request(url, method: method, body: body, auth: auth))
+        let data = try await data(from: url, method: method, body: body, auth: auth)
         do {
             return try JSONDecoder.api.decode(T.self, from: data)
         } catch {
             throw APIError.invalidResponse
+        }
+    }
+
+    /// Sends the request. If the access token was refused, renews it and sends the request once more.
+    private func data(
+        from url: URL, method: HTTPMethod, body: (any Encodable)?, auth: AuthToken
+    ) async throws -> Data {
+        let session = tokens.session
+        let sentToken = tokens.token
+        do {
+            return try await perform(request(url, method: method, body: body, auth: auth))
+        } catch let error as APIError where error.isUnauthorized && auth == .access {
+            // Never repeat it for someone else: they may have signed out, or another user in, meanwhile.
+            guard session == tokens.session, tokens.refreshToken != nil else { throw error }
+            // Another request may have renewed it since this one was sent.
+            if sentToken == tokens.token { try await renewTokens() }
+            guard session == tokens.session else { throw error }
+            do {
+                return try await perform(request(url, method: method, body: body, auth: auth))
+            } catch let error as APIError where error.isUnauthorized {
+                if session == tokens.session { tokens.onExpired?() }   // a new token refused too: it's over
+                throw error
+            }
         }
     }
 

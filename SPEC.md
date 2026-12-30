@@ -28,6 +28,9 @@ next. Don't bundle unrequested cleanups or renames into a change; mention them a
   stays up until the saved session is checked, then the tabs or this page appear.
 - The 30-day refresh token is saved in the Keychain (`TokenStore`) and removed on sign-out; the 1-hour access
   token stays in memory. `UserStore.launchSignIn()` signs in with it on launch; a 401 signs out.
+- A request refused with a 401 while the app is open renews the tokens and is sent once more; requests failing together
+  share one renewal. If the refresh token is refused too (or the repeated request is), the user is signed out. A renewal
+  that fails for any other reason (offline, server down) shows that error and keeps them signed in.
 - Native segmented picker switches Sign In ⇄ Create Account. One form card, one primary button.
 - Create Account checks before sending: username 3–50 characters, password ≥ 8, passwords match.
 - Server errors appear under the fields in plain words (see *Errors*).
@@ -305,6 +308,5 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 ## Not done yet
 - Inbox errors, search and goal filter.
 - Queue screen, saving an edited task, the edit goal screen.
-- Renewing the access token when it expires while the app is open.
 - Profile photo on the server (needs a column + upload endpoint); "niches completed" (goals have no category yet).
 - MCP Connections screen; notifications are allowed but nothing is scheduled yet.
