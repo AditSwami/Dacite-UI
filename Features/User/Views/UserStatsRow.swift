@@ -25,7 +25,7 @@ struct UserStatsRow: View {
                     StatTile(value: goals.hasLoaded ? tasks.ongoingCount(for: goals.goals) : nil, label: "Ongoing tasks")
                 }
             }
-            if let error = goals.errorMessage {
+            if let error = goals.errorMessage ?? contributions.errorMessage {
                 MessageLabel(text: error).font(.footnote)
             }
         }

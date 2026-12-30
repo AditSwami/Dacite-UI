@@ -5,7 +5,6 @@
 //  Builds the heat map: one column per week (Sunday on top, like GitHub), for all goals or one goal.
 //  Holds the days the server sent; shades, "today" and "future" are worked out here, not stored on a day.
 //  Also loads the Review tab's weeks; `ContributionStore+Review` works out what they show.
-//  `ContributionStore+Trend` adds the days up by week for the Profile tab.
 //
 
 import Foundation
@@ -19,8 +18,6 @@ final class ContributionStore {
     static let reviewWeeksShown = 52
     /// How many days a goal's progress line covers, counting today.
     static let goalDaysShown = 60
-    /// How many weeks the Profile tab's trend graph shows, counting this one.
-    static let trendWeeksShown = 12
     /// Every week Review can show, oldest first: 0 is this week, -1 the one before.
     /// Ends at 0, so a future week can never be reached.
     static let reviewWeeks = Array((1 - reviewWeeksShown)...0)

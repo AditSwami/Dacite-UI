@@ -219,13 +219,11 @@ Top to bottom:
 3. **Stats** — four tiles, two by two: Goals completed (closed goals), Tasks completed (every finished task),
    Active goals (out of 3, as "2/3") and Ongoing tasks (unfinished tasks of active goals). Worked out from what the
    app already holds: the goals, their tasks, and the all-time count sent with the heat map. Opening the tab only
-   fetches tasks an active goal is missing. "–" until loaded; a failed fetch keeps the old numbers, and if it was
-   the goals, the reason shows under the tiles.
-4. **Tasks per week** — a bar for each of the last 12 weeks (Sunday to Saturday), from the same days as the heat map,
-   so a completed task counts at once. This week is brightest; only the busiest week's count is on the left.
-5. **Account** — Username → edit screen (optimistic rename, rolled back on failure). Password → new + confirm
+   fetches tasks an active goal is missing. "–" until loaded; a failed fetch keeps the old numbers, and the reason
+   shows under the tiles.
+4. **Account** — Username → edit screen (optimistic rename, rolled back on failure). Password → new + confirm
    (≥ 8, must match), sent with `PUT /users/update`. Both close once the server accepts.
-6. **Settings** — **Daily reminder** switch and, when on, its **Time** (default 9:00 AM). One repeating local
+5. **Settings** — **Daily reminder** switch and, when on, its **Time** (default 9:00 AM). One repeating local
    notification: "Today’s focus" / "Pick one task and finish it." Turning it on asks for permission; it stays off if
    refused, and counts as off if permission is later withdrawn. The app saves nothing: the switch and time are read
    back from what iOS has scheduled. Signing out removes it.
@@ -244,7 +242,6 @@ Top to bottom:
 | Time to undo a completed or deleted task | 5 minutes | `TaskStore.undoTime` |
 | Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
 | Goal progress line length | 60 days, counting today | `ContributionStore.goalDaysShown` |
-| Profile trend length | 12 weeks, counting this one | `ContributionStore.trendWeeksShown` |
 | Daily reminder's default time | 9:00 AM | `UserPreferencesStore.defaultReminderTime` |
 | Goals counted as completed | status `closed` | `GoalStore.completedCount` |
 | Review weeks to swipe through | 52, counting this one | `ContributionStore.reviewWeeksShown` |

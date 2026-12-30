@@ -2,7 +2,7 @@
 //  ProfileView.swift
 //  Dacite-UI
 //
-//  The Profile tab: photo and username, stats, tasks per week, account, settings, sign out.
+//  The Profile tab: photo and username, stats, account, settings, sign out.
 //  Display only: UserStore owns the account, UserPreferencesStore the photo and settings.
 //
 
@@ -24,12 +24,6 @@ struct ProfileView: View {
                     Section { UserStatsRow() }
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
-
-                    Section("Tasks per week") {
-                        TrendCard()
-                            .listRowInsets(.init(top: 16, leading: 16, bottom: 16, trailing: 16))
-                    }
-                    .daciteRows()
 
                     Section("Account") {
                         NavigationLink { ChangeUsernameView() } label: {
