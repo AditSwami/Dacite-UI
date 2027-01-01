@@ -5,7 +5,7 @@
 //  Runs the steps that span several features: sign in or up, then load the user's goals,
 //  tasks, contributions, inbox and profile photo together; load them again on a refresh; sign out and clear them all;
 //  complete or undo a task and update the contributions and its goal's count; put each goal's done/total together;
-//  pick the finished goal Today offers to close; delete a goal along with its tasks and suggestions;
+//  pick the finished goal Today offers to close; start a queued goal; delete a goal along with its tasks and suggestions;
 //  accept suggestions as tasks; count what clashes with a suggestion. Each store still only changes its own state; this class only calls their methods.
 //
 
@@ -118,6 +118,12 @@ final class SessionCoordinator {
             await tasks.finishRemovals(for: goal.id)
             return taskCounts(for: goals.latest(goal))
         }
+    }
+
+    /// Starts a queued goal, making sure its tasks are on hand so Today can show its count.
+    func startGoal(_ goal: Goal) async {
+        await goals.start(goal)
+        await loadMissingTasks()
     }
 
     // MARK: - Tasks

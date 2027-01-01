@@ -143,7 +143,12 @@ shows under the due date.
 ### Queue 🧪
 Opened from the archive button in Today's toolbar. Lists the queued goals in the server's order, laid out like the
 Inbox without the goal tile: title, two-line description and a due date tile. A search bar (always shown) matches the
-title or description. Tapping a goal opens its page; pulling down reloads the goals. There are no queue actions.
+title or description. Tapping a goal opens its page; pulling down reloads the goals.
+With fewer than 3 active goals, each row has a small **Start** button (the rest of the row still opens the goal). It asks
+first (**Start Goal** / **Cancel**), then sends status `active`. The goal leaves the queue and shows on Today once the server
+accepts; nothing is ever started automatically. A goal being started already takes its place, so quick taps can't pass the
+limit. With every place taken there are no Start buttons, and a line says a goal must be finished first. If starting
+fails, the goal stays queued and the reason shows at the top of this page.
 
 ### Add Task 🧪
 Opened from the **+** on a goal's page (that goal starts picked). Looks like Add Goal: title and description with
@@ -309,7 +314,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/goals/create` | POST (Bearer) | `{title, description, deadline, status}` → `GoalPublic` | Add Goal (repo only) |
 | `/goals/getall` | GET (Bearer) | → `[GoalPublic]` | Today |
 | `/goals/get/{goal_id}` | GET (Bearer) | → `GoalPublic` | repo only |
-| `/goals/update` | PUT (Bearer) | `{id, description}` (`null` keeps the description) + any of `title, deadline, status` → `GoalPublic` | Edit or finish a goal |
+| `/goals/update` | PUT (Bearer) | `{id, description}` (`null` keeps the description) + any of `title, deadline, status` → `GoalPublic` | Edit, start or finish a goal |
 | `/goals/delete/{goal_id}` | DELETE (Bearer) | → `true` | Today |
 | `/tasks/get/todays` | GET (Bearer) | `?start&end` (the phone's day, in UTC) → `[Task]` | Today |
 | `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | Goal, Add Task |
@@ -348,7 +353,8 @@ The backend sends `{"error": {"code", "message", "details"}}`; FastAPI's own err
 | `unauthorized` (401) | anywhere else | Your session expired. Sign in again. (signs out) |
 | `username_taken`, `unique_violation` (409) | sign up / rename | That username is taken… |
 | `validation_error` (422) with `details[]` | any | "Field: reason." from the first bad field |
-| `goal_limit_reached` | any | You already have the most active goals allowed… |
+| `goal_limit_reached` (429) | start a queued goal | You already have the most active goals allowed. Finish one first. |
+| `goal_limit_reached` | any other | You already have the most active goals allowed… |
 | `value_missing` (400) | any | Something required is missing… |
 | FastAPI 422 `detail[]` | any | "Field: reason." from the first bad field |
 | `*_create_failed`, `*_delete_failed` (500) | any | Couldn't be saved/deleted. Try again… |

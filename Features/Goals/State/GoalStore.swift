@@ -24,7 +24,11 @@ final class GoalStore {
     private(set) var saveError: String?
     /// Ready to show above Today's goals when finishing or deleting fails.
     private(set) var actionError: String?
+    /// Ready to show on the Queue page when starting a goal fails.
+    private(set) var startError: String?
     private var pendingRemoval: Set<Goal.ID> = []
+    /// Goals the server hasn't made active yet. Each already takes a place.
+    private var pendingStarts: Set<Goal.ID> = []
     private var goalsVersion = 0
     private let repo: GoalRepository
 
@@ -61,7 +65,9 @@ final class GoalStore {
         isSaving = false
         saveError = nil
         actionError = nil
+        startError = nil
         pendingRemoval = []
+        pendingStarts = []
     }
 
     // MARK: - Adding
@@ -205,6 +211,30 @@ final class GoalStore {
                 || goal.description.localizedStandardContains(text))
         }
     }
+
+    /// False while this goal is being started, or when the goals being started fill the free places.
+    func canStart(_ goal: Goal) -> Bool {
+        !pendingStarts.contains(goal.id)
+            && goals.count { $0.status == .active } + pendingStarts.count < Self.capacity
+    }
+
+    /// Makes a queued goal active. It stays in the queue until the server agrees.
+    func start(_ goal: Goal) async {
+        guard latest(goal).status == .queued, canStart(goal) else { return }
+        pendingStarts.insert(goal.id)
+        defer { pendingStarts.remove(goal.id) }
+        startError = nil
+        do {
+            let saved = try await repo.update(id: goal.id, status: .active)
+            guard let index = goals.firstIndex(where: { $0.id == saved.id }) else { return }
+            goalsVersion += 1   // a refresh started before this reply may still carry the queued goal
+            goals[index] = saved
+        } catch {
+            startError = ErrorMessages.text(for: error, in: .startGoal)
+        }
+    }
+
+    func clearStartError() { startError = nil }
 
     // MARK: - Per goal
 
