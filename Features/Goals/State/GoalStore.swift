@@ -87,7 +87,7 @@ final class GoalStore {
         defer { isSaving = false }
         saveError = nil
         do {
-            let goal = try await repo.create(title: form.title, description: form.description, deadline: form.deadline, status: status)
+            let goal = try await repo.create(title: form.title, description: form.description, deadline: form.deadline.endOfDay(), status: status)
             if goal.status == .active {
                 goals.append(goal)
             } else if goal.status == .queued {}
@@ -126,7 +126,7 @@ final class GoalStore {
         do {
             // An empty description is sent as is: the backend reads nil as "leave unchanged", so "" clears it.
             let saved = try await repo.update(id: goal.id, title: form.title, description: form.description,
-                                              deadline: form.deadline)
+                                              deadline: form.deadline.endOfDay())
             if let index = goals.firstIndex(where: { $0.id == saved.id }) { goals[index] = saved }
             return true
         } catch {

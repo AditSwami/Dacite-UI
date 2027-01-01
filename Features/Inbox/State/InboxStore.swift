@@ -127,8 +127,11 @@ final class InboxStore {
     }
 
     private func accept(_ item: InboxItem) async -> GoalTask? {
+        // The server refuses a time that has passed, and a suggestion due today counts until the day ends.
+        var sent = item
+        sent.deadline = item.deadline.endOfDay()
         do {
-            let task = try await repo.accept(item)
+            let task = try await repo.accept(sent)
             pending.removeAll { $0.id == item.id }
             return task
         } catch {
@@ -152,7 +155,7 @@ final class InboxStore {
         defer { isSaving = false }
         do {
             let saved = try await repo.update(id: item.id, title: form.title, description: form.description,
-                                              deadline: form.deadline)
+                                              deadline: form.deadline.endOfDay())
             if let index = pending.firstIndex(where: { $0.id == saved.id }) { pending[index] = saved }
         } catch {
             // TODO(Adit): expose a ready-to-show message with ErrorMessages.text(for:in:) and sign out on a 401.

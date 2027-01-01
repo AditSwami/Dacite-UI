@@ -274,6 +274,7 @@ Top to bottom:
 | Heat map shades | 0, 1, 2, 3–4, 5+ tasks | `ContributionStore.level(for:)` |
 | Username / password | 3–50 / ≥ 8 | `UserRules` (mirrors `Dacite/Users/Models.py`) |
 | Profile photo size | longest side 600 px, JPEG | `UserPreferencesStore.photoMaxPixels` |
+| A due date counts until | the end of that day, in the phone's time zone | `Date.endOfDay` (`Date+Days`) |
 | Due-date wording | "Due today", "2 days overdue"… | `DueDateText` |
 | Received-date wording | "9:41 AM", "Yesterday", "Tuesday", "12/18/26" | `ReceivedDateText` |
 | Colors | browns #0E0B09 / #1A1411, text #E8E8E8, accent #9AD0DE, red #DA2C38 | `Theme` |

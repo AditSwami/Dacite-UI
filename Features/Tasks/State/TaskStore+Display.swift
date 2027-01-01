@@ -11,7 +11,7 @@ import Foundation
 extension TaskStore {
     /// Today's tasks as shown:  the ones due today and ones overdue, by the phone's calendar.
     var focusTasks: [GoalTask] {
-        tasks.filter { isShown($0) && $0.deadline <= Date.now }
+        tasks.filter { isShown($0) && $0.deadline < .daysFromToday(1) }
     }
 
     /// The newest removal that can still be undone.
