@@ -6,6 +6,7 @@
 //  Select shows a checkbox on each message, Select All picks them all, and the bottom bar
 //  acts on the selection. Holding a row starts selecting with it; swiping right accepts it or marks it read
 //  or unread, and swiping left deletes it.
+//  Review opens the suggestions one per page, with a slide to accept or dismiss (SlideReviewView).
 //  Rows run edge to edge with thin dividers. A search bar and goal tabs narrow the list.
 //  Display only: InboxStore decides what's shown and what happens; SessionCoordinator accepts and counts the clashes.
 //
@@ -19,6 +20,9 @@ struct InboxView: View {
     // Selection is UI state: which rows are checked right now.
     @State private var selection = Set<InboxItem.ID>()
     @State private var editMode: EditMode = .inactive
+    // The full-screen review, and what's been sent or put off there.
+    @State private var isReviewing = false
+    @State private var deck = SwipeDeck()
 
     private var isSelecting: Bool { editMode.isEditing }
     private var allSelected: Bool { !inbox.shown.isEmpty && selection.count == inbox.shown.count }
@@ -87,6 +91,7 @@ struct InboxView: View {
             .navigationDestination(for: InboxItem.self) { InboxItemView(item: $0) }
             .animation(.snappy, value: inbox.shown)
             .sensoryFeedback(.selection, trigger: selection)
+            .fullScreenCover(isPresented: $isReviewing) { SlideReviewView(deck: $deck) }
         }
     }
 
@@ -95,6 +100,12 @@ struct InboxView: View {
             Button(isSelecting ? "Done" : "Select") { setSelecting(!isSelecting) }
                 .fontWeight(isSelecting ? .semibold : .regular)
                 .disabled(inbox.isEmpty)
+        }
+        if !isSelecting {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Review") { isReviewing = true }
+                    .disabled(inbox.isEmpty)
+            }
         }
         if isSelecting {
             ToolbarItem(placement: .topBarLeading) {
