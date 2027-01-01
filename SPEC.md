@@ -80,7 +80,7 @@ sits above it.
 ### Goal 🧪
 Opened by tapping a goal in Today. Pulling down reloads its tasks and progress line. The quick add bar (see *Today*)
 sits at the bottom, without the goal picker: its tasks go to this goal. Top to bottom:
-1. **Title** — the goal's title in large text at the top of the page (wraps, never cut off). **+** in the toolbar → Add Task with this goal picked; **Edit** → ⏳ placeholder.
+1. **Title** — the goal's title in large text at the top of the page (wraps, never cut off). **+** in the toolbar → Add Task with this goal picked; **Edit** → Edit Goal.
 2. **Due date** — "Due today", "Due Tue, Dec 22"… (`DueDateText`), in the same style as the date under "Today".
 3. **Description** — plain text under the date, in the same muted color, no card or heading; left out when empty.
 4. **Progress line** — a small accent-colored line with no axes: tasks completed for this goal per day over the last 60 days,
@@ -108,6 +108,14 @@ in every list and on the task's page, including Focus when the task is moved to 
 under the due date.
 ⏳ The field rules in `TaskForm` are stubs.
 ⏳ Changing the task's goal isn't possible: `/tasks/update` doesn't accept `gid`.
+
+### Edit Goal 🧪
+Opened from **Edit** on a goal's page, filled in with what the goal has now. Looks like Add Goal: title, description
+and due date (date only), with **Save** at the bottom.
+Save sends the title, description and due date to `/goals/update` (never the status) and closes once the server
+accepts. The change shows on the goal's page and everywhere the goal is listed. If it fails, the reason shows under
+the due date.
+⏳ The field rules in `GoalForm` are stubs.
 
 ### Add Goal 🧪
 Opened from the **+** in Today's Goals header, or the **Add goal** button when there are no goals. The cursor starts in the title. Title and
@@ -288,7 +296,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/goals/create` | POST (Bearer) | `{title, description, deadline, status}` → `GoalPublic` | Add Goal (repo only) |
 | `/goals/getall` | GET (Bearer) | → `[GoalPublic]` | Today |
 | `/goals/get/{goal_id}` | GET (Bearer) | → `GoalPublic` | repo only |
-| `/goals/update` | PUT (Bearer) | `{id}` + any of `title, description, deadline, status` → `GoalPublic` | repo only |
+| `/goals/update` | PUT (Bearer) | `{id}` + any of `title, description, deadline, status` → `GoalPublic` | Edit Goal |
 | `/goals/delete/{goal_id}` | DELETE (Bearer) | → `true` | repo only |
 | `/tasks/get/todays` | GET (Bearer) | `?start&end` (the phone's day, in UTC) → `[Task]` | Today |
 | `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | Goal, Add Task |
@@ -343,6 +351,5 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 
 ## Not done yet
 - Inbox errors, search and goal filter.
-- Saving an edited task, the edit goal screen.
 - "Niches completed" on Profile (goals have no category yet).
 - MCP Connections screen.

@@ -9,6 +9,7 @@
 import SwiftUI
 
 struct GoalView: View {
+    @Environment(GoalStore.self) private var store
     @Environment(TaskStore.self) private var tasks
     @Environment(SessionCoordinator.self) private var session
     let goal: Goal
@@ -16,6 +17,8 @@ struct GoalView: View {
     @State private var showsAddTask = false
 
     var body: some View {
+        // The page was opened with a copy; an edit shows up in the store's.
+        let goal = store.latest(goal)
         List {
             Section {
                 PageHeader(title: goal.title, deadline: goal.deadline, description: goal.description)
@@ -54,7 +57,7 @@ struct GoalView: View {
                     .accessibilityLabel("Edit goal")
             }
         }
-        .navigationDestination(isPresented: $showsEditGoal) { PlaceholderScreen(title: "Edit Goal", systemImage: "pencil") }
+        .navigationDestination(isPresented: $showsEditGoal) { EditGoalView(goal: goal) }
         .navigationDestination(isPresented: $showsAddTask) { AddTaskView(goal: goal) }
     }
 }
