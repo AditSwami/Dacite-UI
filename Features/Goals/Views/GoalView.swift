@@ -19,7 +19,8 @@ struct GoalView: View {
         List {
             Section {
                 PageHeader(title: goal.title, deadline: goal.deadline, description: goal.description)
-                    .listRowInsets(EdgeInsets())
+                    // The list rounds the section's top corners; this keeps the title's first letter clear of them.
+                    .listRowInsets(EdgeInsets(top: 16, leading: 0, bottom: 0, trailing: 0))
                 GoalProgressLine(goalID: goal.id)
                     // The list rounds the section's bottom corners; this keeps the line's ends clear of them.
                     .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 20, trailing: 0))
