@@ -10,5 +10,6 @@ enum ErrorContext {
     case signIn
     case signUp
     case updateProfile
+    case startGoal
     case general
 }

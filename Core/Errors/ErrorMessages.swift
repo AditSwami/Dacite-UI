@@ -56,6 +56,8 @@ enum ErrorMessages {
             "The goal couldn't be saved. Try again in a moment."
         case (.goalDeleteFailed, _):
             "The goal couldn't be deleted. Try again in a moment."
+        case (.goalLimitReached, .startGoal):
+            "You already have the most active goals allowed. Finish one first."
         case (.goalLimitReached, _):
             // No number here: the limit is GoalStore's, and Core doesn't reach into a feature.
             "You already have the most active goals allowed. Finish one, or add this one to the queue."
