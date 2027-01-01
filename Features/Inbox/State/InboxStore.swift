@@ -17,6 +17,7 @@ final class InboxStore {
     /// Everything waiting for review, as the server sent it. The first `capacity` are visible.
     private var pending: [InboxItem] = []
     private(set) var isSaving = false
+    private(set) var actionError: String?
     private let calendar = Calendar.current
     private let repo: InboxRepository
 
@@ -27,11 +28,11 @@ final class InboxStore {
     // MARK: - Loading
 
     func load() async {
+        clearActionError()
         do {
             pending = try await repo.getAll()
         } catch {
-            // TODO(Adit): expose a ready-to-show message with ErrorMessages.text(for:in:), sign out on a 401, and
-            // ignore cancellations. Until then a failed fetch keeps what was there ("Inbox Zero" if nothing was).
+            showError(error)
         }
     }
 
@@ -43,6 +44,7 @@ final class InboxStore {
         isSaving = false
         searchText = ""
         goalFilter = nil
+        clearActionError()
     }
 
     // MARK: - Deleted goals
@@ -62,9 +64,12 @@ final class InboxStore {
 
     /// The visible suggestions after search and goal filter.
     var shown: [InboxItem] {
-        // TODO(Adit): keep items whose gid matches `goalFilter` (nil = all) and whose title or
-        // description contains `searchText` (ignore case; empty = all). Returns everything until then.
-        visible
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return visible.filter { item in
+            (goalFilter == nil || item.gid == goalFilter)
+                && (query.isEmpty || item.title.localizedCaseInsensitiveContains(query)
+                    || item.description.localizedCaseInsensitiveContains(query))
+        }
     }
 
     // MARK: - What's shown
@@ -109,6 +114,7 @@ final class InboxStore {
     /// Accepts the suggestions, one after another. Each leaves the inbox once the server has made it a task.
     /// Returns the new tasks.
     func accept(_ ids: Set<InboxItem.ID>) async -> [GoalTask] {
+        clearActionError()
         var accepted: [GoalTask] = []
         for item in pending where ids.contains(item.id) {
             if let task = await accept(item) { accepted.append(task) }
@@ -118,6 +124,7 @@ final class InboxStore {
 
     /// Accepts one suggestion from its page, with whatever was changed there. Returns the new task, or nil if it failed.
     func accept(_ item: InboxItem, with form: TaskForm) async -> GoalTask? {
+        clearActionError()
         guard form.isValid else { return nil }
         var edited = item
         edited.title = form.title
@@ -135,8 +142,7 @@ final class InboxStore {
             pending.removeAll { $0.id == item.id }
             return task
         } catch {
-            // TODO(Adit): expose a ready-to-show message with ErrorMessages.text(for:in:) and sign out on a 401.
-            // Until then a suggestion that couldn't be accepted just stays in the inbox.
+            showError(error)
             return nil
         }
     }
@@ -151,6 +157,7 @@ final class InboxStore {
 
     /// Sends the title, description and due date, and shows the suggestion the server answers with.
     func update(_ item: InboxItem, with form: TaskForm) async {
+        clearActionError()
         isSaving = true
         defer { isSaving = false }
         do {
@@ -158,8 +165,7 @@ final class InboxStore {
                                               deadline: form.deadline.endOfDay())
             if let index = pending.firstIndex(where: { $0.id == saved.id }) { pending[index] = saved }
         } catch {
-            // TODO(Adit): expose a ready-to-show message with ErrorMessages.text(for:in:) and sign out on a 401.
-            // Until then Save Changes just stays available when the changes couldn't be saved.
+            showError(error)
         }
     }
 
@@ -171,18 +177,18 @@ final class InboxStore {
             let saved = try await repo.update(id: item.id, read: .now)
             if let index = pending.firstIndex(where: { $0.id == saved.id }) { pending[index] = saved }
         } catch {
-            // TODO(Adit): sign out on a 401. Otherwise it stays unread, and opening it again tries again.
+            // A failed automatic read stays silent. Opening the suggestion again retries it.
         }
     }
 
     /// Tells the server to forget the suggestion was read, and shows it as unread once the server confirms.
     func markUnread(_ item: InboxItem) async {
+        clearActionError()
         do {
             try await repo.markUnread(id: item.id)
             if let index = pending.firstIndex(where: { $0.id == item.id }) { pending[index].read = nil }
         } catch {
-            // TODO(Adit): expose a ready-to-show message with ErrorMessages.text(for:in:) and sign out on a 401.
-            // Until then a suggestion that couldn't be changed just stays read.
+            showError(error)
         }
     }
 
@@ -194,14 +200,21 @@ final class InboxStore {
 
     /// Deletes the suggestions on the server, one after another. Each leaves the list once the server confirms.
     func dismiss(_ ids: Set<InboxItem.ID>) async {
+        clearActionError()
         for id in ids {
             do {
                 try await repo.delete(id: id)
                 pending.removeAll { $0.id == id }
             } catch {
-                // TODO(Adit): expose a ready-to-show message with ErrorMessages.text(for:in:) and sign out on a 401.
-                // Until then a suggestion that couldn't be deleted just stays in the list.
+                showError(error)
             }
         }
+    }
+
+    func clearActionError() { actionError = nil }
+
+    private func showError(_ error: Error) {
+        guard !(error is CancellationError), (error as? APIError)?.isCancelled != true else { return }
+        actionError = ErrorMessages.text(for: error, in: .general)
     }
 }

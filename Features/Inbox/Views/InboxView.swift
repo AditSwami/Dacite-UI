@@ -75,11 +75,19 @@ struct InboxView: View {
             .daciteListStyle()
             .refreshable { await session.reloadInbox() }
             .overlay {
-                if inbox.isEmpty {
+                if inbox.isEmpty && inbox.actionError == nil {
                     ContentUnavailableView("Inbox Zero", systemImage: "tray",
                                            description: Text("New suggestions will show up here."))
-                } else if inbox.shown.isEmpty {
-                    ContentUnavailableView.search(text: inbox.searchText)
+                } else if !inbox.isEmpty && inbox.shown.isEmpty {
+                    ContentUnavailableView("No Matches", systemImage: "magnifyingglass")
+                }
+            }
+            .safeAreaInset(edge: .top) {
+                if let error = inbox.actionError {
+                    MessageLabel(text: error)
+                        .padding()
+                        .frame(maxWidth: .infinity)
+                        .background(Theme.background)
                 }
             }
             .navigationTitle("Inbox")
@@ -90,6 +98,9 @@ struct InboxView: View {
             .toolbar(isSelecting ? .hidden : .visible, for: .tabBar)   // like Mail: actions replace the tab bar
             .navigationDestination(for: InboxItem.self) { InboxItemView(item: $0) }
             .animation(.snappy, value: inbox.shown)
+            .onChange(of: inbox.shown.map(\.id)) { _, ids in
+                selection.formIntersection(ids)
+            }
             .sensoryFeedback(.selection, trigger: selection)
             .fullScreenCover(isPresented: $isReviewing) { CardDeckView(deck: $deck) }
         }
@@ -99,7 +110,7 @@ struct InboxView: View {
         ToolbarItem(placement: .topBarTrailing) {
             Button(isSelecting ? "Done" : "Select") { setSelecting(!isSelecting) }
                 .fontWeight(isSelecting ? .semibold : .regular)
-                .disabled(inbox.isEmpty)
+                .disabled(!isSelecting && inbox.shown.isEmpty)
         }
         if !isSelecting {
             ToolbarItem(placement: .topBarLeading) {
@@ -112,6 +123,7 @@ struct InboxView: View {
                 Button(allSelected ? "Deselect All" : "Select All") {
                     selection = allSelected ? [] : Set(inbox.shown.map(\.id))
                 }
+                .disabled(inbox.shown.isEmpty)
             }
             ToolbarItem(placement: .bottomBar) {
                 Button("Dismiss", role: .destructive) { Task { await act(inbox.dismiss) } }
@@ -144,7 +156,9 @@ struct InboxView: View {
     }
 
     private func act(_ action: (Set<InboxItem.ID>) async -> Void) async {
-        await action(selection)
+        let selected = selection.intersection(inbox.shown.map(\.id))
+        guard !selected.isEmpty else { return }
+        await action(selected)
         selection.removeAll()
         if inbox.isEmpty { setSelecting(false) }
     }

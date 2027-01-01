@@ -54,8 +54,20 @@ struct InboxItemView: View {
             .listRowBackground(Color.clear)
         }
         .daciteListStyle()
+        .safeAreaInset(edge: .top) {
+            if let error = inbox.actionError {
+                MessageLabel(text: error)
+                    .padding()
+                    .frame(maxWidth: .infinity)
+                    .background(Theme.background)
+            }
+        }
         .navigationTitle("Suggestion")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { Task { await inbox.markRead(item) } }   // not .task: leaving right away would cancel it
+        .onAppear {
+            inbox.clearActionError()
+            Task { await inbox.markRead(item) }   // not .task: leaving right away would cancel it
+        }
+        .onDisappear(perform: inbox.clearActionError)
     }
 }
