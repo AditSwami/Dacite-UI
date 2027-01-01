@@ -173,6 +173,9 @@ Until every goal's tasks have loaded, Same day says "Can’t check for other tas
   Dismiss. ⏳ Failures aren't shown yet.
 - Tapping a message opens its page (*Suggestion*).
 - The tab badge shows how many suggestions are visible.
+- **Review** (top left, hidden while selecting) opens the suggestions full screen as a stack of cards with "N left".
+  Drag right or ✓ accepts, left or ✕ dismisses, up or ↑ puts it off until the end (this visit only; nothing is saved).
+  The card leaves at once and comes back if the server didn't take it. With none left: "Inbox Zero".
 
 ### Suggestion 🧪
 Opened by tapping a message in the Inbox. Looks like Add Task, filled in with what's suggested: title, description,
