@@ -17,7 +17,7 @@ struct GoalFinishTab: View {
     var body: some View {
         Button(action: action) {
             Text("Goal \(position) complete. Tap to finish")
-                .font(.footnote.weight(.semibold))
+                .font(.footnote)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(Theme.textSecondary)
