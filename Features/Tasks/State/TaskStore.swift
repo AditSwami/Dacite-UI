@@ -81,6 +81,16 @@ final class TaskStore {
         saveError = nil
     }
 
+    // MARK: - Deleted goals
+
+    /// Drops a deleted goal's tasks, including any still waiting to be undone.
+    func forgetTasks(of goalID: Goal.ID) {
+        removed.filter { $0.task.gid == goalID }.forEach { $0.wait?.cancel() }
+        removed.removeAll { $0.task.gid == goalID }
+        tasks.removeAll { $0.gid == goalID }
+        goalTasks[goalID] = nil
+    }
+
     // MARK: - Adding and editing
 
     func canSave(_ form: TaskForm) -> Bool { form.isValid && form.goalID != nil && !isSaving }

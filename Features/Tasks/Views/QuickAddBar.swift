@@ -19,7 +19,7 @@ struct QuickAddBar: View {
 
     private var isExpanded: Bool { isFocused || !form.title.isEmpty }
     /// Worked out when needed, because goals load after the bar appears.
-    private var goalID: Goal.ID? { form.goalID ?? goal?.id ?? goals.defaultGoal?.id }
+    private var goalID: Goal.ID? { goals.existing(form.goalID) ?? goal?.id ?? goals.defaultGoal?.id }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

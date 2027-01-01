@@ -22,6 +22,10 @@ final class GoalStore {
     private(set) var isSaving = false
     /// Ready-to-show text for the Add Goal and Edit Goal screens.
     private(set) var saveError: String?
+    /// Ready to show when the last goal couldn't be deleted.
+    private(set) var deleteError: String?
+    /// Goals whose deletion the server hasn't answered yet.
+    private var deleting: Set<Goal.ID> = []
     private let repo: GoalRepository
 
     init(repo: GoalRepository) {
@@ -51,6 +55,8 @@ final class GoalStore {
         errorMessage = nil
         isSaving = false
         saveError = nil
+        deleteError = nil
+        deleting = []
     }
 
     // MARK: - Adding
@@ -128,6 +134,26 @@ final class GoalStore {
             return false
         }
     }
+
+    // MARK: - Deleting
+
+    /// Removes the goal once the server has deleted it. False if it didn't, or is already being asked to.
+    func delete(_ goal: Goal) async -> Bool {
+        guard deleting.insert(goal.id).inserted else { return false }
+        defer { deleting.remove(goal.id) }
+        deleteError = nil
+        do {
+            try await repo.delete(id: goal.id)
+            goals.removeAll { $0.id == goal.id }
+            return true
+        } catch {
+            deleteError = ErrorMessages.text(for: error, in: .general)
+            return false
+        }
+    }
+
+    /// The id if that goal is still there, so a remembered pick doesn't outlive its goal.
+    func existing(_ id: Goal.ID?) -> Goal.ID? { goals.contains { $0.id == id } ? id : nil }
 
     // MARK: - Queue
 
