@@ -23,7 +23,8 @@ struct TaskView: View {
             Section {
                 PageHeader(title: task.title, deadline: task.deadline, description: task.description,
                            isOverdue: store.isOverdue(task))
-                    .listRowInsets(EdgeInsets())
+                    // The list rounds the section's top corners; this keeps the title's first letter clear of them.
+                    .listRowInsets(EdgeInsets(top: 16, leading: 0, bottom: 0, trailing: 0))
                 if let error = store.removeError {
                     MessageLabel(text: error)
                         .listRowInsets(EdgeInsets(top: 20, leading: 0, bottom: 0, trailing: 0))
