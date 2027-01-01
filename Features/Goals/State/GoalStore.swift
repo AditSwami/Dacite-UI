@@ -20,7 +20,7 @@ final class GoalStore {
 
     private(set) var errorMessage: String?
     private(set) var isSaving = false
-    /// Ready-to-show text for the Add Goal screen.
+    /// Ready-to-show text for the Add Goal and Edit Goal screens.
     private(set) var saveError: String?
     private let repo: GoalRepository
 
@@ -102,6 +102,32 @@ final class GoalStore {
     }
 
     func clearSaveError() { saveError = nil }
+
+    // MARK: - Editing
+
+    /// Editing doesn't take a goal slot, so a full list of active goals doesn't matter.
+    func canUpdate(with form: GoalForm) -> Bool { form.isValid && !isSaving }
+
+    /// The goal as it is now, for a screen opened with an older copy.
+    func latest(_ goal: Goal) -> Goal { goals.first { $0.id == goal.id } ?? goal }
+
+    /// Sends the title, description and due date; the status stays as it is. True if the server saved them.
+    func update(_ goal: Goal, with form: GoalForm) async -> Bool {
+        guard canUpdate(with: form) else { return false }
+        isSaving = true
+        defer { isSaving = false }
+        saveError = nil
+        do {
+            // An empty description is sent as is: the backend reads nil as "leave unchanged", so "" clears it.
+            let saved = try await repo.update(id: goal.id, title: form.title, description: form.description,
+                                              deadline: form.deadline)
+            if let index = goals.firstIndex(where: { $0.id == saved.id }) { goals[index] = saved }
+            return true
+        } catch {
+            saveError = ErrorMessages.text(for: error, in: .general)
+            return false
+        }
+    }
 
     // MARK: - Queue
 

@@ -2,7 +2,7 @@
 //  GoalForm.swift
 //  Dacite-UI
 //
-//  What's typed on the Add Goal screen and the rules for it. GoalStore sends it.
+//  What's typed on the Add Goal and Edit Goal screens and the rules for it. GoalStore sends it.
 //
 
 import Foundation
@@ -13,6 +13,15 @@ final class GoalForm {
     var title = ""
     var description = ""
     var deadline = Date.now
+
+    init() {}
+
+    /// Filled in with what the goal has now, for editing it.
+    init(goal: Goal) {
+        title = goal.title
+        description = goal.description
+        deadline = goal.deadline
+    }
 
     /// Shown under the fields before anything is sent. Nil when there's nothing to say.
     var validationHint: String? {
