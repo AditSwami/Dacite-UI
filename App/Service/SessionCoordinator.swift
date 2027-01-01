@@ -5,6 +5,7 @@
 //  Runs the steps that span several features: sign in or up, then load the user's goals,
 //  tasks, contributions, inbox and profile photo together; load them again on a refresh; sign out and clear them all;
 //  complete or undo a task and update the contributions and its goal's count; put each goal's done/total together;
+//  delete a goal along with its tasks and suggestions;
 //  accept suggestions as tasks; count what clashes with a suggestion. Each store still only changes its own state; this class only calls their methods.
 //
 
@@ -90,6 +91,15 @@ final class SessionCoordinator {
     func reload(_ goal: Goal) async {
         await tasks.loadTasks(for: goal)
         await contributions.loadGoalDays(for: goal.id)
+    }
+
+    // MARK: - Goals
+
+    /// Deletes the goal, then forgets what the server deleted with it. Contributions keep its finished tasks.
+    func deleteGoal(_ goal: Goal) async {
+        guard await goals.delete(goal) else { return }   // GoalStore already shows why it failed
+        tasks.forgetTasks(of: goal.id)
+        inbox.forgetSuggestions(of: goal.id)
     }
 
     // MARK: - Tasks

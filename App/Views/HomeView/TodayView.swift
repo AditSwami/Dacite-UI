@@ -15,6 +15,7 @@ struct TodayView: View {
     @Environment(InboxStore.self) private var inbox
     @Environment(SessionCoordinator.self) private var session
     @State private var showsAddGoal = false
+    @State private var goalToEdit: Goal?
 
     var body: some View {
         NavigationStack {
@@ -37,9 +38,10 @@ struct TodayView: View {
                 }
 
                 Section {
+                    if let error = goals.deleteError { MessageLabel(text: error) }
                     ForEach(goals.goals) { goal in
                         if goal.status == .active {
-                            NavigationLink(value: goal) { GoalRow(goal: goal) }
+                            GoalLink(goal: goal) { goalToEdit = goal }
                         }
                     }
                     if goals.goals.isEmpty {
@@ -126,6 +128,8 @@ struct TodayView: View {
                 }
             }
             .navigationDestination(isPresented: $showsAddGoal) { AddGoalView() }
+            // Here, not on the row: a destination can't be declared inside a lazy list.
+            .navigationDestination(item: $goalToEdit) { EditGoalView(goal: $0) }
             .animation(.snappy, value: inbox.isFull)
             .animation(.snappy, value: tasks.focusTasks)
             .sensoryFeedback(.success, trigger: tasks.removed.count) { old, new in new > old }

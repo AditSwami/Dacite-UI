@@ -45,6 +45,14 @@ final class InboxStore {
         goalFilter = nil
     }
 
+    // MARK: - Deleted goals
+
+    /// Drops a deleted goal's suggestions; the server has already deleted them.
+    func forgetSuggestions(of goalID: Goal.ID) {
+        pending.removeAll { $0.gid == goalID }
+        if goalFilter == goalID { goalFilter = nil }
+    }
+
     // MARK: - Search and filter
 
     /// What the user typed in the search bar.

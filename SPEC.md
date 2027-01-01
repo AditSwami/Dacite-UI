@@ -52,7 +52,9 @@ Tasks features. Pulling down reloads contributions, goals and today's tasks. Top
    queue. Tapping it switches to the Inbox tab.
 4. **Goals** — ordered **least worked first**: fewest tasks completed in the last 7 days, ties broken
    by longest time since last worked on. Each row: title, done/total, progress bar, due date, on/behind
-   pace. A goal that is behind pace and has had no task done for 5+ days shows a small red
+   pace. Pressing and holding a row offers **Edit** (→ Edit Goal) and **Delete**, which asks first. Deleting removes
+   the goal, its tasks and its inbox suggestions for good; the contribution counts stay. If it fails, the reason shows
+   above the goals. A goal that is behind pace and has had no task done for 5+ days shows a small red
    "Untouched for N days" warning. On-pace goals never show it.
    - **done** is every task ever completed for the goal (`completed_tasks`); **total** is done plus its open tasks
      (not done or deleted). Shows "–", with an empty bar, until both are known.
@@ -297,7 +299,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/goals/getall` | GET (Bearer) | → `[GoalPublic]` | Today |
 | `/goals/get/{goal_id}` | GET (Bearer) | → `GoalPublic` | repo only |
 | `/goals/update` | PUT (Bearer) | `{id}` + any of `title, description, deadline, status` → `GoalPublic` | Edit Goal |
-| `/goals/delete/{goal_id}` | DELETE (Bearer) | → `true` | repo only |
+| `/goals/delete/{goal_id}` | DELETE (Bearer) | → `true` | Today |
 | `/tasks/get/todays` | GET (Bearer) | `?start&end` (the phone's day, in UTC) → `[Task]` | Today |
 | `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | Goal, Add Task |
 | `/tasks/create` | POST (Bearer) | `{gid, title, description?, deadline}` → `Task` | repo only |
