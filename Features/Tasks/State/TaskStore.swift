@@ -104,7 +104,7 @@ final class TaskStore {
         do {
             let task = try await repo.create(gid: goalID, title: form.title,
                                              description: form.description.isEmpty ? nil : form.description,
-                                             deadline: form.deadline)
+                                             deadline: form.deadline.endOfDay())
             add(task)   // Today's list and the goal's page
             return true
         } catch {
@@ -128,7 +128,7 @@ final class TaskStore {
         do {
             // An empty description is sent as is: the backend reads nil as "leave unchanged", so "" clears it.
             let saved = try await repo.update(id: task.id, title: form.title, description: form.description,
-                                              deadline: form.deadline)
+                                              deadline: form.deadline.endOfDay())
             replace(saved)
             // Today's list only holds tasks that were due today, so one moved to today isn't in it yet.
             if !tasks.contains(where: { $0.id == saved.id }) { tasks.append(saved) }
