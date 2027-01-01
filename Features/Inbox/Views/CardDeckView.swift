@@ -32,12 +32,15 @@ struct CardDeckView: View {
                         }
                         .zIndex(sent == nil ? Double(-depth) : 1)
                     }
-                    if waiting.isEmpty {
+                    if inbox.isEmpty && inbox.actionError == nil {
                         ContentUnavailableView("Inbox Zero", systemImage: "tray",
                                                description: Text("New suggestions will show up here."))
                     }
                 }
                 .padding(.bottom, 40)   // room for the cards peeking out
+                if let error = inbox.actionError {
+                    MessageLabel(text: error)
+                }
                 if let top = waiting.first {
                     DeckButtons { choose($0, for: top) }
                 }
@@ -51,6 +54,8 @@ struct CardDeckView: View {
                     Button("Close", systemImage: "xmark") { close() }
                 }
             }
+            .onAppear(perform: inbox.clearActionError)
+            .onDisappear(perform: inbox.clearActionError)
             .sensoryFeedback(.error, trigger: failures)
         }
     }

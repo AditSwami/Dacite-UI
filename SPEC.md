@@ -153,9 +153,9 @@ Until every goal's tasks have loaded, Same day says "Can’t check for other tas
   (never deleted) and move up as items are accepted or dismissed.
   ⏳ The backend has no queue: it refuses an 11th suggestion.
 - Loaded with everything else on sign-in and launch, and by pulling down, from `/inbox/getAll`.
-  ⏳ Errors are a stub (`InboxStore.load()`): a failed fetch keeps what was there.
+  A failed fetch keeps the suggestions already loaded and shows an error.
 - A search bar (always shown) and goal tabs (**All** plus each goal's short name) narrow the list.
-  ⏳ The matching itself (`InboxStore.shown`) is still a stub, so both are visual only for now.
+  Search matches titles or descriptions within the visible suggestions, ignoring case and surrounding whitespace.
 - Laid out like Mail: rows run edge to edge with thin dividers, not in a card. Each message: bold title with the
   date it arrived (`ReceivedDateText`) and a chevron on the right, a two-line description (ends in "…"), then small
   capsule tiles: the goal it belongs to (a set width; long names end in "…"), its due date, and a red exclamation mark when other tasks are due the same day.
@@ -165,17 +165,18 @@ Until every goal's tasks have loaded, Same day says "Can’t check for other tas
   Opening it marks it as read (`InboxStore.markRead(_:)`); it dulls once the server confirms.
 - **Select** (top right) turns on native checkboxes; **Select All / Deselect All** (top left).
   While selecting, the tab bar is replaced by **Dismiss · N Selected · Accept**.
-  - **Dismiss** deletes each suggestion on the server; it leaves the list once the server confirms. ⏳ Failures aren't shown yet.
+  - **Dismiss** deletes each suggestion on the server; it leaves the list once the server confirms.
   - **Accept** makes each suggestion a task, which shows up in its goal (and in Focus if due today). It leaves the
-    list once the server confirms. ⏳ Failures aren't shown yet.
+    list once the server confirms.
 - Pressing and holding a message turns on Select mode with that message checked.
 - Swiping a message right accepts it (a full swipe is enough); the same swipe also shows **Read** / **Unread**. Swiping left shows **Delete**, which works like
-  Dismiss. ⏳ Failures aren't shown yet.
+  Dismiss.
+- Accept, dismiss and mark-unread failures show an error. Bulk actions apply only to selected matches.
 - Tapping a message opens its page (*Suggestion*).
 - The tab badge shows how many suggestions are visible.
 - **Review** (top left, hidden while selecting) opens the suggestions full screen as a stack of cards with "N left".
   Drag right or ✓ accepts, left or ✕ dismisses, up or ↑ puts it off until the end (this visit only; nothing is saved).
-  The card leaves at once and comes back if the server didn't take it. With none left: "Inbox Zero".
+  The card leaves at once and comes back with an error message if the server didn't take it. With none left: "Inbox Zero".
 
 ### Suggestion 🧪
 Opened by tapping a message in the Inbox. Looks like Add Task, filled in with what's suggested: title, description,
@@ -184,10 +185,9 @@ as read; going back without saving changes nothing else.
 - The goal can't be changed: `/inbox/update` doesn't accept `gid`.
 - **Same day** lists the tasks, from every goal, and the other visible suggestions (marked "In inbox") due on the chosen date.
 - **Save Changes** sends the title, description and due date, and stays on the page; greyed out until something changed.
-  ⏳ Failures aren't shown yet (`InboxStore.update(_:with:)`).
-- **Dismiss** deletes the suggestion and closes the page once the server confirms. ⏳ Failures aren't shown yet.
+- If saving, accepting or dismissing fails, the page shows an error.
+- **Dismiss** deletes the suggestion and closes the page once the server confirms.
 - **Accept** makes it a task with what's on the page, saved or not, and closes the page once the server confirms.
-  ⏳ Failures aren't shown yet.
 
 ### Review ✅
 Needs the backend with `/logs/review`.
@@ -356,6 +356,5 @@ New backend code → add it to `ErrorCode`, then give it words in `ErrorMessages
 ---
 
 ## Not done yet
-- Inbox errors, search and goal filter.
 - "Niches completed" on Profile (goals have no category yet).
 - MCP Connections screen.
