@@ -10,27 +10,34 @@ import SwiftUI
 struct GoalLink: View {
     @Environment(GoalStore.self) private var store
     @Environment(SessionCoordinator.self) private var session
+    @Environment(\.pixelLength) private var pixelLength
     let goal: Goal
     let onEdit: () -> Void
     @State private var confirmsDelete = false
     @State private var confirmsFinish = false
+    private let cardRadius: CGFloat = 16
 
     var body: some View {
         VStack(spacing: 0) {
             if store.showsFinishTab(for: goal, counts: session.taskCounts(for: goal)) {
                 Button { confirmsFinish = true } label: {
                     Text("Goal complete. Tap to finish")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(Theme.onAccent)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Theme.textSecondary)
                         .padding(.horizontal, 14)
-                        .padding(.vertical, 6)
-                        .frame(minHeight: 44)
-                        .background(Theme.accent, in: UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
+                        .padding(.vertical, 5)
+                        .frame(maxWidth: .infinity)
+                        .background(Theme.surface, in: UnevenRoundedRectangle(topLeadingRadius: 7, topTrailingRadius: 7))
+                        .overlay(alignment: .bottom) {
+                            Rectangle().fill(Theme.line).frame(height: pixelLength)
+                        }
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.borderless)
                 .disabled(store.isRemoving(goal))
-                .padding(.horizontal, 16)
+                .padding(.horizontal, cardRadius)
             }
             NavigationLink(value: goal) {
                 HStack(spacing: 12) {
@@ -41,8 +48,8 @@ struct GoalLink: View {
                         .accessibilityHidden(true)
                 }
                 .padding(12)
-                .background(Theme.surface, in: .rect(cornerRadius: 16))
-                .contentShape(.rect(cornerRadius: 16))
+                .background(Theme.surface, in: .rect(cornerRadius: cardRadius))
+                .contentShape(.rect(cornerRadius: cardRadius))
             }
             .buttonStyle(.plain)
             .navigationLinkIndicatorVisibility(.hidden)
