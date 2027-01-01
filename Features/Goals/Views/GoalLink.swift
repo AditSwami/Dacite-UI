@@ -60,16 +60,12 @@ struct GoalLink: View {
         } message: {
             Text("This also deletes its tasks and inbox suggestions, and can’t be undone.")
         }
-        .confirmationDialog("Finish “\(goal.title)”?", isPresented: $confirmsFinish, titleVisibility: .visible) {
-            if session.hasPendingTaskRemoval(for: goal) {
-                Button("OK") {}
-            } else {
-                Button("Finish Goal") { Task { await session.finishGoal(goal) } }
-                Button("Cancel", role: .cancel) {}
-            }
+        .alert("Finish “\(goal.title)”?", isPresented: $confirmsFinish) {
+            Button("Finish Goal") { Task { await session.finishGoal(goal) } }
+            Button("Cancel", role: .cancel) {}
         } message: {
             if session.hasPendingTaskRemoval(for: goal) {
-                Text("You can finish this goal after the task’s undo window ends.")
+                Text("Finishing ends Undo for this goal’s recent task changes.")
             }
         }
     }

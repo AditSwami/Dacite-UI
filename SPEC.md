@@ -59,8 +59,10 @@ Tasks features. Pulling down reloads contributions, goals and today's tasks. Top
    - **done** is every task ever completed for the goal (`completed_tasks`); **total** is done plus its open tasks
      (not done or deleted). Shows "–", with an empty bar, until both are known.
    - An active goal with at least one completed task and none open has a **Goal complete. Tap to finish** tab.
-     Its confirmation dialog can close the goal after any task undo windows for that goal end. Once the server
-     confirms, the goal leaves Today and frees an active slot. If the request fails, the reason shows above the goals.
+     Its dialog offers **Finish Goal** and **Cancel**, and warns when that goal has pending task changes.
+     Confirming ends Undo for that goal alone, waits for its pending task requests, and checks the current progress
+     before closing the goal. If a task is open again, the goal stays active. Once the server confirms the close,
+     the goal leaves Today and frees an active slot. If closing fails, the goal stays active and the reason shows above the goals.
 5. **Focus** — today's tasks, in the same rows as a goal's page, but with the due date and the goal each is from as two tiles side by side. Checkbox completes a task (haptic); overdue tasks are red.
    Completing draws a line through the title; swiping a task right completes it too, and left deletes it. Either can be undone for 5 minutes, from the
    bar above the tab bar or by tapping the checkbox again; leaving the app ends that time early.

@@ -100,14 +100,16 @@ final class SessionCoordinator {
         inbox.forgetSuggestions(of: goal.id)
     }
 
-    /// A pending completion or deletion can still restore an open task.
+    /// A pending completion or deletion may still have time to undo.
     func hasPendingTaskRemoval(for goal: Goal) -> Bool {
         tasks.removed.contains { $0.task.gid == goal.id }
     }
 
     func finishGoal(_ goal: Goal) async {
-        guard !hasPendingTaskRemoval(for: goal) else { return }
-        await goals.finish(goal, counts: taskCounts(for: goals.latest(goal)))
+        await goals.finish(goal) {
+            await tasks.finishRemovals(for: goal.id)
+            return taskCounts(for: goals.latest(goal))
+        }
     }
 
     // MARK: - Tasks

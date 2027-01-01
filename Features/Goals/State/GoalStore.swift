@@ -175,11 +175,12 @@ final class GoalStore {
     func isRemoving(_ goal: Goal) -> Bool { pendingRemoval.contains(goal.id) }
 
     /// Keep the goal on Today until the server closes it.
-    func finish(_ goal: Goal, counts: TaskCounts?) async {
-        guard let current = goals.first(where: { $0.id == goal.id }),
-              showsFinishTab(for: current, counts: counts),
-              pendingRemoval.insert(goal.id).inserted else { return }
+    func finish(_ goal: Goal, settledCounts: () async -> TaskCounts?) async {
+        guard pendingRemoval.insert(goal.id).inserted else { return }
         defer { pendingRemoval.remove(goal.id) }
+        let counts = await settledCounts()
+        guard let current = goals.first(where: { $0.id == goal.id }),
+              showsFinishTab(for: current, counts: counts) else { return }
         actionError = nil
         do {
             let saved = try await repo.update(id: goal.id, status: .closed)

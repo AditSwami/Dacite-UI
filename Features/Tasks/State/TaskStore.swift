@@ -179,10 +179,17 @@ final class TaskStore {
         }
     }
 
-    /// Ends the time to undo for every task, and returns once the server has answered.
-    func finishRemovals() async {
-        while !removed.isEmpty {
-            removed.forEach { $0.wait?.cancel() }
+    /// Ends Undo for the given goal, or for every task on backgrounding, and waits for the server.
+    func finishRemovals(for goalID: Goal.ID? = nil) async {
+        while true {
+            let matching = removed.indices.filter { goalID == nil || removed[$0].task.gid == goalID }
+            guard !matching.isEmpty else { return }
+            for index in matching {
+                if goalID != nil && !removed[index].endedForGoalFinish {
+                    removed[index].endedForGoalFinish = true
+                }
+                removed[index].wait?.cancel()
+            }
             try? await Task.sleep(for: .milliseconds(50))
         }
     }
@@ -218,11 +225,12 @@ final class TaskStore {
 
     /// Waits out `undoTime`, or less if `finishRemovals` cuts it short. False if the task was undone.
     private func undoTimeRanOut(for entry: RemovedTask) async -> Bool {
-        guard removed.contains(where: { $0.id == entry.id && $0.canUndo }) else { return false }
+        guard let current = removed.first(where: { $0.id == entry.id }), !current.isUndoing else { return false }
+        if current.endedForGoalFinish { return true }
         let wait = Task { try await Task.sleep(for: Self.undoTime) }
         change(entry) { $0.wait = wait }
         _ = await wait.result
-        return removed.contains { $0.id == entry.id && $0.canUndo }
+        return removed.contains { $0.id == entry.id && !$0.isUndoing }
     }
 
     private func change(_ entry: RemovedTask, _ update: (inout RemovedTask) -> Void) {
