@@ -5,7 +5,7 @@
 //  Runs the steps that span several features: sign in or up, then load the user's goals,
 //  tasks, contributions, inbox and profile photo together; load them again on a refresh; sign out and clear them all;
 //  complete or undo a task and update the contributions and its goal's count; put each goal's done/total together;
-//  delete a goal along with its tasks and suggestions;
+//  pick the finished goal Today offers to close; delete a goal along with its tasks and suggestions;
 //  accept suggestions as tasks; count what clashes with a suggestion. Each store still only changes its own state; this class only calls their methods.
 //
 
@@ -98,6 +98,14 @@ final class SessionCoordinator {
         guard await goals.delete(goal) else { return }   // GoalStore already shows why it failed
         tasks.forgetTasks(of: goal.id)
         inbox.forgetSuggestions(of: goal.id)
+    }
+
+    /// The first finishable goal and its one-based position in the active list on Today.
+    var nextGoalToFinish: (goal: Goal, position: Int)? {
+        guard let first = goals.activeGoals.enumerated().first(where: {
+            goals.showsFinishTab(for: $0.element, counts: taskCounts(for: $0.element))
+        }) else { return nil }
+        return (first.element, first.offset + 1)
     }
 
     /// A pending completion or deletion may still have time to undo.

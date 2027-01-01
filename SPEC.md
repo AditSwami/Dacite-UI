@@ -58,7 +58,9 @@ Tasks features. Pulling down reloads contributions, goals and today's tasks. Top
    "Untouched for N days" warning. On-pace goals never show it.
    - **done** is every task ever completed for the goal (`completed_tasks`); **total** is done plus its open tasks
      (not done or deleted). Shows "–", with an empty bar, until both are known.
-   - An active goal with at least one completed task and none open has a **Goal complete. Tap to finish** tab.
+   - Today keeps the goal rows in one grouped card with native separators. If an active goal has at least one
+     completed task and none open, one **Goal N complete. Tap to finish** tab sits above the card. It numbers the first
+     eligible goal by its current position in the active list. Its accessibility label and confirmation name the goal by title.
      Its dialog offers **Finish Goal** and **Cancel**, and warns when that goal has pending task changes.
      Confirming ends Undo for that goal alone, waits for its pending task requests, and checks the current progress
      before closing the goal. If a task is open again, the goal stays active. Once the server confirms the close,

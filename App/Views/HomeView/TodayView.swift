@@ -16,6 +16,8 @@ struct TodayView: View {
     @Environment(SessionCoordinator.self) private var session
     @State private var showsAddGoal = false
     @State private var goalToEdit: Goal?
+    @State private var goalToFinish: Goal?
+    @State private var confirmsFinish = false
 
     var body: some View {
         NavigationStack {
@@ -51,18 +53,27 @@ struct TodayView: View {
                         .listRowInsets(EdgeInsets())
                     }
                 } header: {
-                    HStack {
-                        SectionHeader(title: "Goals")
-                        Spacer()
-                        Button { showsAddGoal = true } label: {
-                            Image(systemName: "plus")
-                                .font(.title3)
-                                .frame(minWidth: 20, minHeight: 20, alignment: .trailing)
-                                .contentShape(.rect)
+                    VStack(spacing: 8) {
+                        HStack {
+                            SectionHeader(title: "Goals")
+                            Spacer()
+                            Button { showsAddGoal = true } label: {
+                                Image(systemName: "plus")
+                                    .font(.title3)
+                                    .frame(minWidth: 20, minHeight: 20, alignment: .trailing)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.borderless)
+                            .tint(Theme.accentText)
+                            .accessibilityLabel("Add goal")
                         }
-                        .buttonStyle(.borderless)
-                        .tint(Theme.accentText)
-                        .accessibilityLabel("Add goal")
+                        if let next = session.nextGoalToFinish {
+                            GoalFinishTab(title: next.goal.title, position: next.position) {
+                                goalToFinish = next.goal
+                                confirmsFinish = true
+                            }
+                            .disabled(goals.isRemoving(next.goal))
+                        }
                     }
                 }
                 .daciteRows()
@@ -103,6 +114,14 @@ struct TodayView: View {
             }
             .refreshable { await session.loadAll() }
             .task { await session.loadMissingTasks() }   // a goal just added gets its count on returning
+            .alert("Finish “\(goalToFinish?.title ?? "")”?", isPresented: $confirmsFinish, presenting: goalToFinish) { goal in
+                Button("Finish Goal") { Task { await session.finishGoal(goal) } }
+                Button("Cancel", role: .cancel) {}
+            } message: { goal in
+                if session.hasPendingTaskRemoval(for: goal) {
+                    Text("Finishing ends Undo for this goal’s recent task changes.")
+                }
+            }
             .navigationTitle("Today")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
