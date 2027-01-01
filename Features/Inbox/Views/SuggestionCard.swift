@@ -20,6 +20,7 @@ struct SuggestionCard: View {
         ViewThatFits(in: .vertical) {
             content
             ScrollView { content }
+                .padding(.bottom, 20)   // keeps text out of the strip a card behind shows
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Theme.surface, in: .rect(cornerRadius: Self.cornerRadius))
