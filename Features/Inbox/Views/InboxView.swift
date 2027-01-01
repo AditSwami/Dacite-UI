@@ -6,6 +6,7 @@
 //  Select shows a checkbox on each message, Select All picks them all, and the bottom bar
 //  acts on the selection. Holding a row starts selecting with it; swiping right accepts it or marks it read
 //  or unread, and swiping left deletes it.
+//  The first suggestion sits above the rows as the Up next card (UpNextCard).
 //  Rows run edge to edge with thin dividers. A search bar and goal tabs narrow the list.
 //  Display only: InboxStore decides what's shown and what happens; SessionCoordinator accepts and counts the clashes.
 //
@@ -19,16 +20,28 @@ struct InboxView: View {
     // Selection is UI state: which rows are checked right now.
     @State private var selection = Set<InboxItem.ID>()
     @State private var editMode: EditMode = .inactive
+    // What's been sent to the server or put off from the Up next card.
+    @State private var deck = SwipeDeck()
+    /// The suggestion opened from the Up next card.
+    @State private var opened: InboxItem?
+    /// Counts suggestions the server didn't take, for the haptic.
+    @State private var failures = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isSelecting: Bool { editMode.isEditing }
     private var allSelected: Bool { !inbox.shown.isEmpty && selection.count == inbox.shown.count }
 
     var body: some View {
         @Bindable var inbox = inbox
+        // No card while selecting or searching: the list then holds everything.
+        let upNext = isSelecting || !inbox.searchText.isEmpty ? nil : deck.next(inbox.shown)
         NavigationStack {
             List(selection: $selection) {
                 Section {
-                    ForEach(inbox.shown) { item in
+                    if let upNext {
+                        upNextRow(upNext)
+                    }
+                    ForEach(deck.waiting(inbox.shown).filter { $0.id != upNext?.id }) { item in
                         // Value-based link: in Select mode the row is selected instead of opened.
                         NavigationLink(value: item) {
                             InboxRow(item: item, goalName: goals.shortName(for: item.gid),
@@ -43,7 +56,7 @@ struct InboxView: View {
                         .swipeActions(edge: .leading) {
                             // First, so a full swipe accepts.
                             Button("Accept", systemImage: "checkmark") {
-                                Task { await session.acceptSuggestions([item.id]) }
+                                choose(.accept, for: item)
                             }
                             .tint(Theme.accent)
                             if item.isUnread {
@@ -57,7 +70,7 @@ struct InboxView: View {
                         // No full swipe: deleting can't be undone. Not a destructive role: iOS would animate the row
                         // away before the server confirms.
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button("Delete", systemImage: "trash") { Task { _ = await inbox.dismiss(item) } }
+                            Button("Delete", systemImage: "trash") { choose(.dismiss, for: item) }
                                 .tint(Theme.bad)
                         }
                     }
@@ -85,8 +98,49 @@ struct InboxView: View {
             .toolbar(isSelecting ? .visible : .hidden, for: .bottomBar)
             .toolbar(isSelecting ? .hidden : .visible, for: .tabBar)   // like Mail: actions replace the tab bar
             .navigationDestination(for: InboxItem.self) { InboxItemView(item: $0) }
+            .navigationDestination(item: $opened) { InboxItemView(item: $0) }
             .animation(.snappy, value: inbox.shown)
             .sensoryFeedback(.selection, trigger: selection)
+            .sensoryFeedback(.error, trigger: failures)
+            .animation(animation, value: upNext?.id)
+        }
+    }
+
+    private func upNextRow(_ item: InboxItem) -> some View {
+        // Not a NavigationLink: one around the card's own buttons opened the page twice.
+        UpNextCard(item: item, goalName: goals.shortName(for: item.gid),
+                   onLater: { withAnimation(animation) { deck.postpone(item.id) } },
+                   onAccept: { choose(.accept, for: item) })
+        .contentShape(.rect)
+        .onTapGesture { opened = item }
+        .accessibilityAction(named: "Open") { opened = item }
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 16))
+        .swipeActions(edge: .leading) {
+            Button("Accept", systemImage: "checkmark") { choose(.accept, for: item) }
+                .tint(Theme.accent)
+        }
+        // Only reveals the button: deleting can't be undone.
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button("Dismiss", systemImage: "xmark") { choose(.dismiss, for: item) }
+                .tint(Theme.bad)
+        }
+        .id("upNext \(item.id)")   // a new row for each suggestion, apart from its row in the list
+    }
+
+    private var animation: Animation? { reduceMotion ? nil : .snappy }
+
+    /// The suggestion leaves at once, and shows again if the server didn't take it.
+    private func choose(_ choice: SwipeChoice, for item: InboxItem) {
+        guard withAnimation(animation, { deck.send(item.id, choice) }) else { return }
+        Task {
+            if choice == .accept {
+                await session.acceptSuggestions([item.id])
+            } else {
+                _ = await inbox.dismiss(item)
+            }
+            if inbox.visible.contains(where: { $0.id == item.id }) { failures += 1 }
+            withAnimation(animation) { deck.finish(item.id) }
         }
     }
 

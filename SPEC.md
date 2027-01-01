@@ -173,6 +173,10 @@ Until every goal's tasks have loaded, Same day says "Can’t check for other tas
   Dismiss. ⏳ Failures aren't shown yet.
 - Tapping a message opens its page (*Suggestion*).
 - The tab badge shows how many suggestions are visible.
+- **Up next** (hidden while selecting or searching): the first suggestion as a large card above the list, which
+  then leaves it out. Swipe right or **Accept** accepts and the next moves in. Swiping left only reveals
+  **Dismiss**. **Later** shows the next one (this visit only; nothing is saved). Tapping the card opens it.
+- A suggestion accepted or dismissed by swipe or card button leaves at once and comes back if the server didn't take it.
 
 ### Suggestion 🧪
 Opened by tapping a message in the Inbox. Looks like Add Task, filled in with what's suggested: title, description,
