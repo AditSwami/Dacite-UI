@@ -18,8 +18,10 @@ struct RemovedTask: Identifiable, Hashable {
     var request: Task<ContributionDay?, Error>?
     /// The server is being told to undo it.
     var isUndoing = false
+    /// Finishing the goal ended Undo before the task request settled.
+    var endedForGoalFinish = false
     /// The time left to undo it. Cancelling ends that time early.
     var wait: Task<Void, Error>?
 
-    var canUndo: Bool { !isUndoing }
+    var canUndo: Bool { !isUndoing && !endedForGoalFinish }
 }

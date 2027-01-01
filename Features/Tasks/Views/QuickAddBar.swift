@@ -19,7 +19,10 @@ struct QuickAddBar: View {
 
     private var isExpanded: Bool { isFocused || !form.title.isEmpty }
     /// Worked out when needed, because goals load after the bar appears.
-    private var goalID: Goal.ID? { goals.existing(form.goalID) ?? goal?.id ?? goals.defaultGoal?.id }
+    private var goalID: Goal.ID? {
+        if let goal { return goals.taskDestination(goal.id) }
+        return goals.taskDestination(form.goalID) ?? goals.defaultGoal?.id
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -36,7 +39,7 @@ struct QuickAddBar: View {
                     if goal == nil {
                         Menu {
                             Picker("Goal", selection: Binding(get: { goalID }, set: { form.goalID = $0 })) {
-                                ForEach(goals.goals) { Text($0.title).tag(Goal.ID?.some($0.id)) }
+                                ForEach(goals.taskDestinations) { Text($0.title).tag(Goal.ID?.some($0.id)) }
                             }
                         } label: {
                             InfoTile(systemImage: "target", text: goalID.flatMap(goals.shortName(for:)) ?? "", tint: Theme.accentText)
