@@ -76,7 +76,7 @@ final class SessionCoordinator {
         async let days: Void = contributions.load()
         async let photo: Void = preferences.loadPhoto()
         _ = await (allGoals, days, photo)
-        await tasks.loadTasks(for: activeGoals)   // needs the goals first
+        await tasks.loadTasks(for: goals.activeGoals)   // needs the goals first
     }
 
     /// Loads tasks only for goals that have none yet: one just created, or whose fetch failed.
@@ -84,8 +84,6 @@ final class SessionCoordinator {
     func loadMissingTasks() async {
         await tasks.loadTasks(for: goals.goals.filter { tasks.goalTasks[$0.id] == nil })
     }
-
-    private var activeGoals: [Goal] { goals.goals.filter { $0.status == .active } }
 
     /// Loads one goal's tasks and progress line again.
     func reload(_ goal: Goal) async {
@@ -100,6 +98,16 @@ final class SessionCoordinator {
         guard await goals.delete(goal) else { return }   // GoalStore already shows why it failed
         tasks.forgetTasks(of: goal.id)
         inbox.forgetSuggestions(of: goal.id)
+    }
+
+    /// A pending completion or deletion can still restore an open task.
+    func hasPendingTaskRemoval(for goal: Goal) -> Bool {
+        tasks.removed.contains { $0.task.gid == goal.id }
+    }
+
+    func finishGoal(_ goal: Goal) async {
+        guard !hasPendingTaskRemoval(for: goal) else { return }
+        await goals.finish(goal, counts: taskCounts(for: goals.latest(goal)))
     }
 
     // MARK: - Tasks

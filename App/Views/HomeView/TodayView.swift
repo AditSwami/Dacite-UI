@@ -38,13 +38,11 @@ struct TodayView: View {
                 }
 
                 Section {
-                    if let error = goals.deleteError { MessageLabel(text: error) }
-                    ForEach(goals.goals) { goal in
-                        if goal.status == .active {
-                            GoalLink(goal: goal) { goalToEdit = goal }
-                        }
+                    if let error = goals.actionError { MessageLabel(text: error) }
+                    ForEach(goals.activeGoals) { goal in
+                        GoalLink(goal: goal) { goalToEdit = goal }
                     }
-                    if goals.goals.isEmpty {
+                    if goals.activeGoals.isEmpty {
                         FrostedPlaceholder(message: goals.errorMessage ?? "There are no goals",
                                            buttonTitle: "Add goal", action: { showsAddGoal = true }) {
                             VStack(spacing: 8) { ForEach(Goal.samples) { GoalRow(goal: $0) } }
@@ -100,7 +98,7 @@ struct TodayView: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
                     UndoBar()
-                    if !goals.goals.isEmpty { QuickAddBar() }
+                    if goals.defaultGoal != nil { QuickAddBar() }
                 }
             }
             .refreshable { await session.loadAll() }

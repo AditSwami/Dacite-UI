@@ -28,7 +28,7 @@ struct AddTaskView: View {
                 DatePicker("Due date", selection: $form.deadline, displayedComponents: .date)
                 Picker("Goal", selection: $form.goalID) {
                     Text("Choose a goal").tag(Goal.ID?.none)
-                    ForEach(goals.goals) { Text($0.title).tag(Goal.ID?.some($0.id)) }
+                    ForEach(goals.taskDestinations) { Text($0.title).tag(Goal.ID?.some($0.id)) }
                 }
             } footer: {
                 if let error = store.saveError {
@@ -51,7 +51,7 @@ struct AddTaskView: View {
                     Task { if await store.create(form) { dismiss() } }
                 }
                 .buttonStyle(.primary(tint: store.canSave(form) ? Theme.accent : Theme.textTertiary))
-                .disabled(!store.canSave(form))
+                .disabled(!store.canSave(form) || goals.taskDestination(form.goalID) == nil)
                 // The vertical inset keeps the row's rounded corners from clipping the button.
                 .listRowInsets(EdgeInsets(top: 20, leading: 0, bottom: 20, trailing: 0))
             }

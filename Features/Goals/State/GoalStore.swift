@@ -22,10 +22,10 @@ final class GoalStore {
     private(set) var isSaving = false
     /// Ready-to-show text for the Add Goal and Edit Goal screens.
     private(set) var saveError: String?
-    /// Ready to show when the last goal couldn't be deleted.
-    private(set) var deleteError: String?
-    /// Goals whose deletion the server hasn't answered yet.
-    private var deleting: Set<Goal.ID> = []
+    /// Ready to show above Today's goals when finishing or deleting fails.
+    private(set) var actionError: String?
+    private var pendingRemoval: Set<Goal.ID> = []
+    private var goalsVersion = 0
     private let repo: GoalRepository
 
     init(repo: GoalRepository) {
@@ -35,13 +35,17 @@ final class GoalStore {
     // MARK: - Loading
 
     func getAll() async {
+        let version = goalsVersion
         do {
-            goals = try await repo.getAll()
+            let loaded = try await repo.getAll()
+            guard version == goalsVersion else { return }
+            goals = loaded
             hasLoaded = true
             errorMessage = nil
         } catch let error as APIError where error.isCancelled {
             // The user left the screen before the answer came: keep what's there.
         } catch {
+            guard version == goalsVersion else { return }
             errorMessage = ErrorMessages.text(for: error, in: .general)
         }
     }
@@ -50,19 +54,26 @@ final class GoalStore {
 
     /// Forgets everything, so the next user starts empty.
     func reset() {
+        goalsVersion += 1
         goals = []
         hasLoaded = false
         errorMessage = nil
         isSaving = false
         saveError = nil
-        deleteError = nil
-        deleting = []
+        actionError = nil
+        pendingRemoval = []
     }
 
     // MARK: - Adding
 
-    /// The goal a new task goes to until one is picked: the first active one, else the first.
-    var defaultGoal: Goal? { goals.first { $0.status == .active } ?? goals.first }
+    var activeGoals: [Goal] { goals.filter { $0.status == .active } }
+
+    var taskDestinations: [Goal] {
+        goals.filter { $0.status != .closed && !pendingRemoval.contains($0.id) }
+    }
+
+    /// The first active task destination, falling back to the queue.
+    var defaultGoal: Goal? { taskDestinations.first { $0.status == .active } ?? taskDestinations.first }
 
     /// Every active goal slot is taken. Queued and closed goals don't count.
     var isFull: Bool { goals.count { $0.status == .active } >= Self.capacity }
@@ -139,21 +150,46 @@ final class GoalStore {
 
     /// Removes the goal once the server has deleted it. False if it didn't, or is already being asked to.
     func delete(_ goal: Goal) async -> Bool {
-        guard deleting.insert(goal.id).inserted else { return false }
-        defer { deleting.remove(goal.id) }
-        deleteError = nil
+        guard pendingRemoval.insert(goal.id).inserted else { return false }
+        defer { pendingRemoval.remove(goal.id) }
+        actionError = nil
         do {
             try await repo.delete(id: goal.id)
             goals.removeAll { $0.id == goal.id }
             return true
         } catch {
-            deleteError = ErrorMessages.text(for: error, in: .general)
+            actionError = ErrorMessages.text(for: error, in: .general)
             return false
         }
     }
 
-    /// The id if that goal is still there, so a remembered pick doesn't outlive its goal.
-    func existing(_ id: Goal.ID?) -> Goal.ID? { goals.contains { $0.id == id } ? id : nil }
+    /// A remembered task destination is usable only while it can take tasks.
+    func taskDestination(_ id: Goal.ID?) -> Goal.ID? { taskDestinations.contains { $0.id == id } ? id : nil }
+
+    // MARK: - Finishing
+
+    func showsFinishTab(for goal: Goal, counts: TaskCounts?) -> Bool {
+        goal.status == .active && counts.map { $0.done > 0 && $0.open == 0 } == true
+    }
+
+    func isRemoving(_ goal: Goal) -> Bool { pendingRemoval.contains(goal.id) }
+
+    /// Keep the goal on Today until the server closes it.
+    func finish(_ goal: Goal, counts: TaskCounts?) async {
+        guard let current = goals.first(where: { $0.id == goal.id }),
+              showsFinishTab(for: current, counts: counts),
+              pendingRemoval.insert(goal.id).inserted else { return }
+        defer { pendingRemoval.remove(goal.id) }
+        actionError = nil
+        do {
+            let saved = try await repo.update(id: goal.id, status: .closed)
+            guard let index = goals.firstIndex(where: { $0.id == saved.id }) else { return }
+            goalsVersion += 1   // a refresh started before this reply may still carry the active goal
+            goals[index] = saved
+        } catch {
+            actionError = ErrorMessages.text(for: error, in: .general)
+        }
+    }
 
     // MARK: - Queue
 

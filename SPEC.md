@@ -58,6 +58,9 @@ Tasks features. Pulling down reloads contributions, goals and today's tasks. Top
    "Untouched for N days" warning. On-pace goals never show it.
    - **done** is every task ever completed for the goal (`completed_tasks`); **total** is done plus its open tasks
      (not done or deleted). Shows "–", with an empty bar, until both are known.
+   - An active goal with at least one completed task and none open has a **Goal complete. Tap to finish** tab.
+     Its confirmation dialog can close the goal after any task undo windows for that goal end. Once the server
+     confirms, the goal leaves Today and frees an active slot. If the request fails, the reason shows above the goals.
 5. **Focus** — today's tasks, in the same rows as a goal's page, but with the due date and the goal each is from as two tiles side by side. Checkbox completes a task (haptic); overdue tasks are red.
    Completing draws a line through the title; swiping a task right completes it too, and left deletes it. Either can be undone for 5 minutes, from the
    bar above the tab bar or by tapping the checkbox again; leaving the app ends that time early.
@@ -72,7 +75,7 @@ Tasks features. Pulling down reloads contributions, goals and today's tasks. Top
    - If completing or deleting fails, the task is put back, with the reason shown.
    - Tasks the server sends as already done (`status` is true) show ticked and crossed out, and are never red.
 
-With no goals or no tasks, that section shows samples behind frosted glass (`FrostedPlaceholder`) with a
+With no active goals or no tasks, that section shows samples behind frosted glass (`FrostedPlaceholder`) with a
 message. Only Goals has a button, **Add goal**.
 
 With at least one goal, a **quick add** bar ("Add a task", `QuickAddBar`) sits at the bottom. While in use it shows a goal
@@ -302,7 +305,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/goals/create` | POST (Bearer) | `{title, description, deadline, status}` → `GoalPublic` | Add Goal (repo only) |
 | `/goals/getall` | GET (Bearer) | → `[GoalPublic]` | Today |
 | `/goals/get/{goal_id}` | GET (Bearer) | → `GoalPublic` | repo only |
-| `/goals/update` | PUT (Bearer) | `{id}` + any of `title, description, deadline, status` → `GoalPublic` | Edit Goal |
+| `/goals/update` | PUT (Bearer) | `{id, description}` (`null` keeps the description) + any of `title, deadline, status` → `GoalPublic` | Edit or finish a goal |
 | `/goals/delete/{goal_id}` | DELETE (Bearer) | → `true` | Today |
 | `/tasks/get/todays` | GET (Bearer) | `?start&end` (the phone's day, in UTC) → `[Task]` | Today |
 | `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | Goal, Add Task |

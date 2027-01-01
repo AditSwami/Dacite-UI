@@ -2,28 +2,75 @@
 //  GoalLink.swift
 //  Dacite-UI
 //
-//  One active goal on Today: tapping opens it; pressing and holding offers Edit and Delete.
+//  One active goal on Today, with separate buttons for opening and finishing it.
 //
 
 import SwiftUI
 
 struct GoalLink: View {
+    @Environment(GoalStore.self) private var store
     @Environment(SessionCoordinator.self) private var session
     let goal: Goal
     let onEdit: () -> Void
     @State private var confirmsDelete = false
+    @State private var confirmsFinish = false
 
     var body: some View {
-        NavigationLink(value: goal) { GoalRow(goal: goal) }
+        VStack(spacing: 0) {
+            if store.showsFinishTab(for: goal, counts: session.taskCounts(for: goal)) {
+                Button { confirmsFinish = true } label: {
+                    Text("Goal complete. Tap to finish")
+                        .font(.subheadline.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(Theme.onAccent)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .frame(minHeight: 44)
+                        .background(Theme.accent, in: UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12))
+                }
+                .buttonStyle(.borderless)
+                .disabled(store.isRemoving(goal))
+                .padding(.horizontal, 16)
+            }
+            NavigationLink(value: goal) {
+                HStack(spacing: 12) {
+                    GoalRow(goal: goal)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.textTertiary)
+                        .accessibilityHidden(true)
+                }
+                .padding(12)
+                .background(Theme.surface, in: .rect(cornerRadius: 16))
+                .contentShape(.rect(cornerRadius: 16))
+            }
+            .buttonStyle(.plain)
+            .navigationLinkIndicatorVisibility(.hidden)
             .contextMenu {
                 Button("Edit", systemImage: "pencil", action: onEdit)
                 Button("Delete", systemImage: "trash", role: .destructive) { confirmsDelete = true }
             }
-            .confirmationDialog("Delete “\(goal.title)”?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-                Button("Delete Goal", role: .destructive) { Task { await session.deleteGoal(goal) } }
+        }
+        .listRowInsets(.init(top: 4, leading: 0, bottom: 4, trailing: 0))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .confirmationDialog("Delete “\(goal.title)”?", isPresented: $confirmsDelete, titleVisibility: .visible) {
+            Button("Delete Goal", role: .destructive) { Task { await session.deleteGoal(goal) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This also deletes its tasks and inbox suggestions, and can’t be undone.")
+        }
+        .confirmationDialog("Finish “\(goal.title)”?", isPresented: $confirmsFinish, titleVisibility: .visible) {
+            if session.hasPendingTaskRemoval(for: goal) {
+                Button("OK") {}
+            } else {
+                Button("Finish Goal") { Task { await session.finishGoal(goal) } }
                 Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("This also deletes its tasks and inbox suggestions, and can’t be undone.")
             }
+        } message: {
+            if session.hasPendingTaskRemoval(for: goal) {
+                Text("You can finish this goal after the task’s undo window ends.")
+            }
+        }
     }
 }
