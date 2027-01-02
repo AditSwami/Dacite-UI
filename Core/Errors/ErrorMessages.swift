@@ -23,6 +23,14 @@ enum ErrorMessages {
         }
     }
 
+    static func replacement(_ error: Error, queued: Bool, unchecked: Bool) -> String {
+        let reason = text(for: error, in: .general)
+        if unchecked {
+            return reason + " The replacement couldn’t be checked. Refresh Today and check the Queue before trying again."
+        }
+        return queued ? reason + " The goal you picked is now in the queue." : reason
+    }
+
     static let generic = "Something went wrong. Try again."
     static let contributionsUnavailable = "Could not pull contribution graph"
     static let sessionExpired = "Your session expired. Sign in again."

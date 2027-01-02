@@ -13,6 +13,7 @@ import Observation
 final class GoalStore {
     /// How many goals can be active at once.
     static let capacity = 3
+    private static let replacementTitleLength = 5...50
 
     private(set) var goals: [Goal] = []
     /// True once the goals have been fetched, so an empty list isn't counted as none too early.
@@ -30,6 +31,7 @@ final class GoalStore {
     /// Goals the server hasn't made active yet. Each already takes a place.
     private var pendingStarts: Set<Goal.ID> = []
     private var goalsVersion = 0
+    private var replacement: UUID?
     private let repo: GoalRepository
 
     init(repo: GoalRepository) {
@@ -39,6 +41,7 @@ final class GoalStore {
     // MARK: - Loading
 
     func getAll() async {
+        guard replacement == nil else { return }
         let version = goalsVersion
         do {
             let loaded = try await repo.getAll()
@@ -68,6 +71,7 @@ final class GoalStore {
         startError = nil
         pendingRemoval = []
         pendingStarts = []
+        replacement = nil
     }
 
     // MARK: - Adding
@@ -94,7 +98,16 @@ final class GoalStore {
 
     func canQueue(_ form: GoalForm) -> Bool { form.isValid && !isSaving }
 
-    func canReplace(with form: GoalForm) -> Bool { canQueue(form) && !goals.isEmpty }
+    var replaceableGoals: [Goal] {
+        activeGoals.filter { !pendingRemoval.contains($0.id) && !pendingStarts.contains($0.id) }
+    }
+
+    func canReplace(with form: GoalForm) -> Bool {
+        canQueue(form) && isFull && !replaceableGoals.isEmpty
+            && Self.replacementTitleLength.contains(form.title.unicodeScalars.count)
+            && !form.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && form.deadline.endOfDay() >= .now
+    }
 
     /// Save sends the goal as active, Add to Queue as queued. True if the server saved it.
     func create(_ form: GoalForm, as status: GoalStatus) async -> Bool {
@@ -115,11 +128,101 @@ final class GoalStore {
         }
     }
 
-    /// True if the new goal took an active goal's place.
-    func replaceGoal(with form: GoalForm) async -> Bool {
-        // TODO(Adit): decide which active goal gives up its place (the user probably picks it) and
-        // whether it goes to the queue or is closed, then save the new goal as active.
-        false
+    /// Queue the picked goal first to free a slot. Publish the changes together once the requests settle.
+    func replaceGoal(_ goal: Goal, with form: GoalForm) async -> Bool {
+        guard canReplace(with: form), replaceableGoals.contains(where: { $0.id == goal.id }) else { return false }
+        let operation = UUID()
+        let new = NewGoal(title: form.title, description: form.description,
+                          deadline: form.deadline.endOfDay(), status: .active)
+        let knownIDs = Set(goals.map(\.id))
+        replacement = operation
+        pendingRemoval.insert(goal.id)
+        goalsVersion += 1
+        isSaving = true
+        saveError = nil
+        defer {
+            if replacement == operation {
+                replacement = nil
+                pendingRemoval.remove(goal.id)
+                isSaving = false
+            }
+        }
+
+        let queued: Goal
+        do {
+            queued = try await repo.update(id: goal.id, status: .queued)
+        } catch {
+            guard replacement == operation else { return false }
+            let needsCheck = needsReplacementCheck(error)
+            let loaded = needsCheck ? try? await repo.getAll() : nil
+            guard replacement == operation else { return false }
+            if let loaded { goals = loaded }
+            saveError = replacementError(error, for: goal.id, unchecked: loaded == nil && needsCheck)
+            return false
+        }
+        guard replacement == operation else { return false }
+
+        do {
+            let saved = try await repo.create(title: new.title, description: new.description,
+                                              deadline: new.deadline, status: new.status)
+            guard replacement == operation else { return false }
+            applyReplacementStatus(queued)
+            goals.append(saved)
+            errorMessage = nil
+            return true
+        } catch {
+            guard replacement == operation else { return false }
+            let createError = error
+            if needsReplacementCheck(createError) {
+                let loaded = try? await repo.getAll()
+                guard replacement == operation else { return false }
+                guard let loaded else {
+                    applyReplacementStatus(queued)
+                    saveError = replacementError(createError, for: goal.id, unchecked: true)
+                    return false
+                }
+                // A committed POST can lose its reply. An older goal with the same fields doesn't count.
+                if loaded.contains(where: {
+                    !knownIDs.contains($0.id) && $0.status == new.status && $0.title == new.title
+                        && $0.description == new.description && $0.deadline == new.deadline
+                }), loaded.contains(where: { $0.id == goal.id && $0.status == .queued }) {
+                    goals = loaded
+                    errorMessage = nil
+                    return true
+                }
+            }
+
+            do {
+                let restored = try await repo.update(id: goal.id, status: .active)
+                guard replacement == operation else { return false }
+                applyReplacementStatus(restored)
+                saveError = replacementError(createError, for: goal.id)
+            } catch {
+                guard replacement == operation else { return false }
+                let loaded = try? await repo.getAll()
+                guard replacement == operation else { return false }
+                if let loaded { goals = loaded } else { applyReplacementStatus(queued) }
+                saveError = replacementError(createError, for: goal.id,
+                                             unchecked: loaded == nil && needsReplacementCheck(error))
+            }
+            return false
+        }
+    }
+
+    private func applyReplacementStatus(_ saved: Goal) {
+        guard let index = goals.firstIndex(where: { $0.id == saved.id }) else { return }
+        goals[index].status = saved.status
+        goals[index].updatedAt = saved.updatedAt
+    }
+
+    private func needsReplacementCheck(_ error: Error) -> Bool {
+        guard let error = error as? APIError else { return false }
+        return error.status.map { $0 >= 500 } ?? true
+    }
+
+    private func replacementError(_ error: Error, for id: Goal.ID, unchecked: Bool = false) -> String {
+        ErrorMessages.replacement(error, queued: goals.contains { $0.id == id && $0.status == .queued },
+                                  unchecked: unchecked)
     }
 
     func clearSaveError() { saveError = nil }
