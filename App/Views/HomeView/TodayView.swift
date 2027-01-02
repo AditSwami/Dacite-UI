@@ -81,14 +81,7 @@ struct TodayView: View {
                 Section {
                     if let error = tasks.removeError { MessageLabel(text: error) }
                     ForEach(tasks.focusTasks) { task in
-                        GoalTaskRow(task: task, goalName: goals.shortName(for: task.gid))
-                            .swipeActions {
-                                // Not a destructive role: iOS would animate the row away, but it stays as deleted.
-                                if tasks.canRemove(task) {
-                                    Button("Delete", systemImage: "trash") { Task { await tasks.delete(task) } }
-                                        .tint(Theme.bad)
-                                }
-                            }
+                        GoalTaskRow(task: task, goalName: goals.shortName(for: task.gid), allowsDelete: true)
                             .listRowBackground(SwipeRowBackground(
                                 isFirst: task.id == tasks.focusTasks.first?.id && tasks.removeError == nil,   // the error sits above
                                 isLast: task.id == tasks.focusTasks.last?.id))

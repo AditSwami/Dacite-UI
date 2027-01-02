@@ -9,6 +9,7 @@ import Foundation
 
 struct NewTask: Encodable {
     let gid: Int
+    let parentId: Int?
     let title: String
     let description: String?
     let deadline: Date

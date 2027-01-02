@@ -20,7 +20,7 @@ extension TaskStore {
     /// A goal's tasks grouped by when they're due, soonest first; nil until they have loaded. Empty groups are left out.
     func taskGroups(for goal: Goal) -> [GoalTaskGroup]? {
         guard let tasks = goalTasks[goal.id] else { return nil }
-        let sorted = tasks.filter(isShown).sorted { $0.deadline < $1.deadline }
+        let sorted = tasks.filter { $0.parentId == nil && isShown($0) }.sorted { $0.deadline < $1.deadline }
         // Sorted by deadline, so the groups come out in order too.
         return sorted.reduce(into: []) { groups, task in
             let title = groupTitle(for: task.deadline)
@@ -52,7 +52,7 @@ extension TaskStore {
     func tasks(dueOn day: Date, for goals: [Goal]) -> [GoalTask]? {
         guard goals.allSatisfy({ goalTasks[$0.id] != nil }) else { return nil }
         return goals.flatMap { goalTasks[$0.id] ?? [] }
-            .filter { !isDeleted($0) && Calendar.current.isDate($0.deadline, inSameDayAs: day) }
+            .filter { !isDeleted($0) && !hasDeletedParent($0) && Calendar.current.isDate($0.deadline, inSameDayAs: day) }
             .sorted { $0.deadline < $1.deadline }
     }
 
@@ -60,13 +60,39 @@ extension TaskStore {
     func ongoingCount(for goals: [Goal]) -> Int? {
         let active = goals.filter { $0.status == .active }
         guard active.allSatisfy({ goalTasks[$0.id] != nil }) else { return nil }
-        return active.flatMap { goalTasks[$0.id] ?? [] }.count(where: canRemove)
+        return active.flatMap { goalTasks[$0.id] ?? [] }.count { canRemove($0) && !hasDeletedParent($0) }
     }
 
     /// A goal's tasks neither done nor deleted; nil until they have loaded.
     /// Not `canRemove`: a task being undone is already open again.
     func openCount(for goal: Goal) -> Int? {
-        goalTasks[goal.id]?.count { !isDone($0) && !isDeleted($0) }
+        goalTasks[goal.id]?.count { !isDone($0) && !isDeleted($0) && !hasDeletedParent($0) }
+    }
+
+    func subtasks(of task: GoalTask) -> [GoalTask] {
+        (goalTasks[task.gid] ?? tasks).filter { $0.parentId == task.id && isShown($0) }
+            .sorted { $0.deadline < $1.deadline }
+    }
+
+    func openSubtaskCount(for task: GoalTask) -> Int {
+        guard !isDeleted(task) else { return 0 }
+        return (goalTasks[task.gid] ?? tasks).count {
+            $0.parentId == task.id && !isDone($0) && !isDeleted($0)
+        }
+    }
+
+    /// A fetch during a parent's undo window may already include the server's cascading deletion.
+    func hasDeletedSubtasks(of task: GoalTask) -> Bool {
+        (goalTasks[task.gid] ?? []).contains { $0.parentId == task.id && isDeleted($0) }
+            || tasks.contains { $0.parentId == task.id && isDeleted($0) }
+    }
+
+    private func hasDeletedParent(_ task: GoalTask) -> Bool {
+        guard let parentID = task.parentId else { return false }
+        let parent = goalTasks[task.gid]?.first { $0.id == parentID }
+            ?? tasks.first { $0.id == parentID }
+            ?? removed.first { $0.task.id == parentID }?.task
+        return parent.map(isDeleted) ?? false
     }
 
     // MARK: - Per task
@@ -94,6 +120,7 @@ extension TaskStore {
     /// Hides a deleted task once it's too old to undo, when the server deletes it for good. Done ones stay,
     /// ticked, for as long as the server sends them.
     func isShown(_ task: GoalTask) -> Bool {
+        guard !hasDeletedParent(task) else { return false }
         guard isDeleted(task), removal(of: task) == nil, let removedAt = task.removedAt else { return true }
         return Date.now < removedAt.addingTimeInterval(TimeInterval(Self.undoTime.components.seconds))
     }

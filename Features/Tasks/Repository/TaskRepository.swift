@@ -24,9 +24,10 @@ struct TaskRepository {
     }
 
     /// POST /tasks/create.
-    func create(gid: Int, title: String, description: String? = nil, deadline: Date) async throws -> GoalTask {
+    func create(gid: Int, title: String, description: String? = nil, deadline: Date,
+                parentID: Int? = nil) async throws -> GoalTask {
         try await client.send("tasks/create", method: .post,
-                              body: NewTask(gid: gid, title: title, description: description, deadline: deadline, status: false))
+                              body: NewTask(gid: gid, parentId: parentID, title: title, description: description, deadline: deadline, status: false))
     }
 
     /// PUT /tasks/update. Only the values passed in change.

@@ -98,7 +98,8 @@ sits at the bottom, without the goal picker: its tasks go to this goal. Top to b
 5. **Tasks** — one card per stretch of time, styled like Today's Goals: Overdue, Today, Tomorrow, Next 7 days,
    Next 30 days, 30+ days (empty ones are left out, soonest first). There is no "Tasks" heading. Each task: checkbox,
    title, due date (overdue is red) and a chevron. Completing, deleting and undoing work as in Today's Focus; tapping the rest
-   opens the task's page.
+   opens the task's page. Only parent tasks get rows here. Each shows how many subtasks are still open.
+   Subtasks count toward goal progress and can appear individually in Today's Focus.
    With no tasks: "No tasks available right now". From `/tasks/get/forGoal/{gid}`.
    ⏳ Errors are a stub (`TaskStore.loadTasks(for:)`): a failed fetch keeps the spinner.
 
@@ -107,6 +108,11 @@ Opened by tapping a task in Today's Focus or on a goal's page. Laid out like the
 (`PageHeader`): title in large text, due date (red when overdue), then the description, left out when empty.
 **Done**, under the description, completes the task as in Today's Focus and then reads "Completed", greyed out; the
 undo bar puts the task back. If completing fails, the reason shows above the button.
+Top-level tasks show their subtasks in due-date order, with the same tick, delete and open actions as on a goal.
+An open top-level task has an **Add a subtask** bar. Its due date starts on the parent's due day, or today
+if the parent is overdue. Return saves and keeps the keyboard open. **Done** is disabled while a subtask is open.
+Finishing the last subtask leaves the parent open. Deleting a parent hides its subtasks from lists and open
+counts. Undo restores the parent and its open subtasks.
 **Edit** in the toolbar → Edit Task; greyed out once the task is completed or deleted, because the backend refuses the change.
 
 ### Edit Task 🧪
@@ -318,7 +324,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/goals/delete/{goal_id}` | DELETE (Bearer) | → `true` | Today |
 | `/tasks/get/todays` | GET (Bearer) | `?start&end` (the phone's day, in UTC) → `[Task]` | Today |
 | `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | Goal, Add Task |
-| `/tasks/create` | POST (Bearer) | `{gid, title, description?, deadline}` → `Task` | repo only |
+| `/tasks/create` | POST (Bearer) | `{gid, title, description?, deadline, parent_id?}` → `Task` | repo only |
 | `/tasks/update` | PUT (Bearer) | `{id}` + any of `title, description, status, deadline` → `Task` | repo only |
 | `/tasks/complete/{task_id}` | POST (Bearer) | `?timezone` → `{date, count: 1}`, the day it was logged under (the task is marked done, and deleted for good after 5 minutes) | Today, Goal |
 | `/tasks/undoComplete/{tid}` | PUT (Bearer) | → `Task`, not done or deleted any more (its log, if any, is removed) | Today, Goal |
@@ -333,6 +339,8 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 
 `GoalPublic` includes `completed_tasks`: how many of the goal's tasks have ever been completed, counted from
 `task_logs` since finished tasks are purged. Without it the app shows "–".
+
+`Task` can include `parent_id`, the ID of its top-level task, or null for a top-level task.
 
 `Task` includes `removed_at`: when it was completed (`status` is true) or deleted (`status` is false), else null. The
 lists still return those tasks until the backend purges them, 5 minutes later. The app uses it to show deleted tasks as deleted.
@@ -355,6 +363,7 @@ The backend sends `{"error": {"code", "message", "details"}}`; FastAPI's own err
 | `validation_error` (422) with `details[]` | any | "Field: reason." from the first bad field |
 | `goal_limit_reached` (429) | start a queued goal | You already have the most active goals allowed. Finish one first. |
 | `goal_limit_reached` | any other | You already have the most active goals allowed… |
+| `open_subtasks` (409) | complete a parent | Finish its subtasks first |
 | `value_missing` (400) | any | Something required is missing… |
 | FastAPI 422 `detail[]` | any | "Field: reason." from the first bad field |
 | `*_create_failed`, `*_delete_failed` (500) | any | Couldn't be saved/deleted. Try again… |

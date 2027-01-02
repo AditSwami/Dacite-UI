@@ -23,6 +23,7 @@ enum ErrorMessages {
         }
     }
 
+    static let finishSubtasksFirst = "Finish its subtasks first"
     static let generic = "Something went wrong. Try again."
     static let contributionsUnavailable = "Could not pull contribution graph"
     static let sessionExpired = "Your session expired. Sign in again."
@@ -61,6 +62,8 @@ enum ErrorMessages {
         case (.goalLimitReached, _):
             // No number here: the limit is GoalStore's, and Core doesn't reach into a feature.
             "You already have the most active goals allowed. Finish one, or add this one to the queue."
+        case (.openSubtasks, _):
+            finishSubtasksFirst
         case (.databaseUnavailable, _):
             "Dacite can't reach its database right now. Try again shortly."
         default:

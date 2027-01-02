@@ -22,6 +22,7 @@ enum ErrorCode: String {
     case goalCreateFailed = "goal_create_failed"  // 500
     case goalDeleteFailed = "goal_delete_failed"  // 500
     case goalLimitReached = "goal_limit_reached"  // no free slot for another active goal
+    case openSubtasks = "open_subtasks"           // 409 on completing a parent
     case databaseUnavailable = "database_unavailable" // 503
 
     /// A code this app doesn't know yet (or none at all).

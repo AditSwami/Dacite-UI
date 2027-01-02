@@ -2,7 +2,7 @@
 //  QuickAddBar.swift
 //  Dacite-UI
 //
-//  A bar at the bottom of Today and a goal's page that adds a task in one line. While it's in use it also
+//  A bar that adds a task or subtask in one line. While it's in use it also
 //  offers the due date and, without a goal given, which goal the task is for.
 //
 
@@ -13,13 +13,23 @@ struct QuickAddBar: View {
     @Environment(GoalStore.self) private var goals
     /// Tasks go to this goal. Without it, the bar shows a goal picker.
     var goal: Goal? = nil
-    @State private var form = TaskForm()
+    var parent: GoalTask? = nil
+    @State private var form: TaskForm
     @State private var addedCount = 0
     @State private var isFocused = false
+
+    init(goal: Goal? = nil, parent: GoalTask? = nil) {
+        self.goal = goal
+        self.parent = parent
+        let form = TaskForm()
+        if let parent, !DueDateText.isOverdue(parent.deadline) { form.deadline = parent.deadline }
+        _form = State(initialValue: form)
+    }
 
     private var isExpanded: Bool { isFocused || !form.title.isEmpty }
     /// Worked out when needed, because goals load after the bar appears.
     private var goalID: Goal.ID? {
+        if let parent { return parent.gid }
         if let goal { return goals.taskDestination(goal.id) }
         return goals.taskDestination(form.goalID) ?? goals.defaultGoal?.id
     }
@@ -30,13 +40,13 @@ struct QuickAddBar: View {
                 Image(systemName: "plus")
                     .foregroundStyle(Theme.accentText)
                     .accessibilityHidden(true)
-                EntryField(placeholder: "Add a task", text: $form.title, isFocused: $isFocused, onReturn: submit)
+                EntryField(placeholder: parent == nil ? "Add a task" : "Add a subtask", text: $form.title, isFocused: $isFocused, onReturn: submit)
             }
             .frame(minHeight: 44)
 
             if isExpanded {
                 HStack(spacing: 8) {
-                    if goal == nil {
+                    if goal == nil && parent == nil {
                         Menu {
                             Picker("Goal", selection: Binding(get: { goalID }, set: { form.goalID = $0 })) {
                                 ForEach(goals.taskDestinations) { Text($0.title).tag(Goal.ID?.some($0.id)) }
@@ -76,7 +86,7 @@ struct QuickAddBar: View {
         .onAppear(perform: store.clearSaveError)
         .onChange(of: isFocused) {
             // The bar lives as long as the app, so its day can be yesterday's.
-            if isFocused && DueDateText.isOverdue(form.deadline) { form.deadline = .now }
+            if parent == nil && isFocused && DueDateText.isOverdue(form.deadline) { form.deadline = .now }
         }
     }
 
@@ -90,7 +100,7 @@ struct QuickAddBar: View {
         let sent = form
         form = TaskForm(after: sent)
         Task {
-            if await store.create(sent) {
+            if await store.create(sent, parentID: parent?.id) {
                 addedCount += 1
             } else if !form.hasTitle {
                 form = sent   // so no text is lost
