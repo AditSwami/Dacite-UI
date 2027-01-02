@@ -138,7 +138,19 @@ when they can't be used:
 
 **Save** and **Add to Queue** send the goal and close the page once the server accepts it; if it doesn't, the reason
 shows under the due date.
-⏳ Replace Goal doesn't send anything yet: `GoalStore.replaceGoal(with:)` and the field rules in `GoalForm` are stubs.
+**Replace Goal** requires a valid title and due date. A native dialog lists the eligible active goals in Today's
+order. Picking a title confirms the replacement. Cancel leaves the draft and goals as they were.
+
+The server moves the picked goal to the queue, then creates the new goal as active. Today and Queue show the
+change once the requests settle. The queued goal keeps its tasks and completed count. Its due and overdue tasks
+can still appear in Focus, which uses task due dates across goals.
+
+If moving the goal fails, the app stops. If creation fails, it tries to restore the old goal to active. If it
+stays queued, the reason under the due date says so. The draft stays filled in after a failure. If a reply goes
+missing, the app checks the server's goal list before deciding whether to restore the old goal. If the check is
+unavailable, the app asks the user to refresh Today and check the Queue before retrying.
+
+⏳ The shared field rules in `GoalForm` are stubs.
 
 ### Queue 🧪
 Opened from the archive button in Today's toolbar. Lists the queued goals in the server's order, laid out like the
@@ -274,6 +286,7 @@ Top to bottom:
 |---|---|---|
 | Inbox capacity | 10 | `InboxStore.capacity` |
 | Active goals at once | 3 | `GoalStore.capacity` |
+| Replace Goal title | 5–50 characters with at least one non-whitespace character | `GoalStore` |
 | Goal task groups | 7 and 30 days | `TaskStore.soonDays`, `TaskStore.laterDays` |
 | Time to undo a completed or deleted task | 5 minutes | `TaskStore.undoTime` |
 | Heat map length | 20 weeks (Sunday on top) | `ContributionStore.weeksShown` |
@@ -314,7 +327,7 @@ Base URL comes from `Secrets.xcconfig` (`API_BASE_URL`), read by `Config`.
 | `/goals/create` | POST (Bearer) | `{title, description, deadline, status}` → `GoalPublic` | Add Goal (repo only) |
 | `/goals/getall` | GET (Bearer) | → `[GoalPublic]` | Today |
 | `/goals/get/{goal_id}` | GET (Bearer) | → `GoalPublic` | repo only |
-| `/goals/update` | PUT (Bearer) | `{id, description}` (`null` keeps the description) + any of `title, deadline, status` → `GoalPublic` | Edit, start or finish a goal |
+| `/goals/update` | PUT (Bearer) | `{id, description}` (`null` keeps the description) + any of `title, deadline, status` → `GoalPublic` | Edit, start, finish or replace a goal |
 | `/goals/delete/{goal_id}` | DELETE (Bearer) | → `true` | Today |
 | `/tasks/get/todays` | GET (Bearer) | `?start&end` (the phone's day, in UTC) → `[Task]` | Today |
 | `/tasks/get/forGoal/{gid}` | GET (Bearer) | → `[Task]` | Goal, Add Task |
