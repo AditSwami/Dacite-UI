@@ -9,6 +9,7 @@ struct GoalTask: Identifiable, Hashable, Codable {
     let id: Int
     /// The goal it belongs to.
     let gid: Int
+    var parentId: Int?
     var title: String
     var deadline: Date
     var description: String?

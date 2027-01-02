@@ -48,8 +48,12 @@ final class TaskStore {
 
     /// Fetches every task of one goal.
     func loadTasks(for goal: Goal) async {
+        await loadTasks(for: goal.id)
+    }
+
+    func loadTasks(for goalID: Goal.ID) async {
         do {
-            goalTasks[goal.id] = try await repo.getGoalsTasks(gid: goal.id)
+            goalTasks[goalID] = try await repo.getGoalsTasks(gid: goalID)
             goalTasksError = nil
         } catch {
             // TODO(Adit): set `goalTasksError` with ErrorMessages.text(for:in:), sign out on a 401, and ignore
@@ -96,7 +100,7 @@ final class TaskStore {
     func canSave(_ form: TaskForm) -> Bool { form.isValid && form.goalID != nil && !isSaving }
 
     /// True if the server saved the task.
-    func create(_ form: TaskForm) async -> Bool {
+    func create(_ form: TaskForm, parentID: Int? = nil) async -> Bool {
         guard canSave(form), let goalID = form.goalID else { return false }
         isSaving = true
         defer { isSaving = false }
@@ -104,7 +108,7 @@ final class TaskStore {
         do {
             let task = try await repo.create(gid: goalID, title: form.title,
                                              description: form.description.isEmpty ? nil : form.description,
-                                             deadline: form.deadline.endOfDay())
+                                             deadline: form.deadline.endOfDay(), parentID: parentID)
             add(task)   // Today's list and the goal's page
             return true
         } catch {
@@ -170,6 +174,10 @@ final class TaskStore {
             let restored = try await repo.undoComplete(id: task.id)
             replace(restored)
             putBack(entry)
+            if entry.removal == .delete && hasDeletedSubtasks(of: task) {
+                await loadTasks(for: task.gid)
+                await loadTodaysTasks()
+            }
             return log
         } catch {
             change(entry) { $0.isUndoing = false }

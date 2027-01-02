@@ -16,6 +16,8 @@ struct GoalTaskRow: View {
     let task: GoalTask
     /// Shown in a tile next to the due date, which becomes a tile too. Leave it out where the goal is already clear.
     var goalName: String? = nil
+    var showsSubtaskCount = false
+    var allowsDelete = false
 
     var body: some View {
         let isDone = store.isDone(task)
@@ -54,12 +56,27 @@ struct GoalTaskRow: View {
                             .font(.subheadline)
                             .foregroundStyle(dueTint)
                     }
+                    if showsSubtaskCount {
+                        let count = store.openSubtaskCount(for: task)
+                        if count > 0 {
+                            Text(count == 1 ? "1 subtask left" : "\(count) subtasks left")
+                                .font(.subheadline)
+                                .monospacedDigit()
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
                 }
             }
         }
         .animation(.snappy, value: isDone)
         .animation(.snappy, value: isDeleted)
         .listRowInsets(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
+        .swipeActions {
+            if allowsDelete && isEnabled && store.canRemove(task) {
+                Button("Delete", systemImage: "trash") { Task { await store.delete(task) } }
+                    .tint(Theme.bad)
+            }
+        }
         .swipeActions(edge: .leading) {
             if isEnabled && store.canRemove(task) {
                 Button("Done", systemImage: "checkmark") { Task { await session.toggleTask(task) } }

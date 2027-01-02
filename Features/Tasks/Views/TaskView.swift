@@ -19,6 +19,9 @@ struct TaskView: View {
         let task = store.latest(task)
         let isDone = store.isDone(task)
         let isDeleted = store.isDeleted(task)
+        let isParent = task.parentId == nil
+        let subtasks = store.subtasks(of: task)
+        let hasOpenSubtasks = store.openSubtaskCount(for: task) > 0
         List {
             Section {
                 PageHeader(title: task.title, deadline: task.deadline, description: task.description,
@@ -29,6 +32,12 @@ struct TaskView: View {
                     MessageLabel(text: error)
                         .listRowInsets(EdgeInsets(top: 20, leading: 0, bottom: 0, trailing: 0))
                 }
+                if hasOpenSubtasks && !isDone && !isDeleted {
+                    Text(ErrorMessages.finishSubtasksFirst)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textSecondary)
+                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
+                }
                 // In the page, not pinned to the bottom: UndoBar would cover it there.
                 Button {
                     Task { await session.toggleTask(task) }
@@ -37,15 +46,35 @@ struct TaskView: View {
                     else if isDone { Label("Completed", systemImage: "checkmark") } else { Text("Done") }
                 }
                 .buttonStyle(.primary)
-                .disabled(isDone || isDeleted)
+                .disabled(isDone || isDeleted || hasOpenSubtasks)
                 // The list rounds the section's bottom corners; this keeps the button clear of them.
                 .listRowInsets(EdgeInsets(top: 24, leading: 0, bottom: 28, trailing: 0))
             }
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
+            if isParent && !subtasks.isEmpty {
+                Section {
+                    ForEach(subtasks) { subtask in
+                        GoalTaskRow(task: subtask, allowsDelete: true)
+                            .listRowBackground(SwipeRowBackground(isFirst: subtask.id == subtasks.first?.id,
+                                                                  isLast: subtask.id == subtasks.last?.id))
+                    }
+                } header: {
+                    SectionHeader(title: "Subtasks")
+                }
+                .daciteRows()
+            }
         }
         .daciteListStyle()
-        .safeAreaInset(edge: .bottom) { UndoBar() }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                UndoBar()
+                if isParent && !isDone && !isDeleted { QuickAddBar(parent: task) }
+            }
+        }
+        .task(id: task.gid) {
+            if isParent && store.goalTasks[task.gid] == nil { await store.loadTasks(for: task.gid) }
+        }
         .animation(.snappy, value: isDone)
         .animation(.snappy, value: isDeleted)
         .navigationTitle(task.title)
